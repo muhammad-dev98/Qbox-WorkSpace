@@ -44,7 +44,7 @@ Nothing here is new contract: where the backend had to pick a detail the contrac
 8. Acks `accepted` / `in_progress` / `succeeded` / `failed` / `rejected` (never `timed_out`); the backend times a command out at
    `expires_at` + 30 s (lifetimes 120 s, 300 s for `wifi.set_credentials`).
 9. Commands: `telemetry.request`, `device.firmware_info`, `device.reboot` (`in_progress` before, `succeeded` after boot with the same
-   `command_id`), `door.remote_open` (one lock, one pulse per `command_id`), `wifi.scan` (then `wifi.scan_result`: at most 30, strongest first,
+   `command_id`), `door.remote_open` (one lock, one pulse per `command_id`, then the A1 door events with the command's `authorization_reference`, r2), `wifi.scan` (then `wifi.scan_result`: at most 30, strongest first,
    no hidden SSIDs), `wifi.set_credentials`, `stream.start`, `stream.stop`.
 10. Wi-Fi set: open `sealed_secret` with the **mTLS certificate private key**: ECDH (P-256, or X25519 per `alg`) with `epk`, HKDF-SHA256 with no
     salt and info `"qbox-wifi-v2" + device_uid + command_id` to 32 bytes, AES-256-GCM with the 12-byte `iv` and AAD = `command_id`; plaintext is
@@ -52,7 +52,7 @@ Nothing here is new contract: where the backend had to pick a detail the contrac
     the new one; `accepted` -> `in_progress` (`result.phase: connecting`) -> `succeeded` (`{ssid, signal_percent, ipv4}`, over the new network)
     or `failed` (`error.code` = connectivity v1 reason, `result.rolled_back: true`, over the previous network). Roll back by itself after
     `rollback_after_s` (90).
-11. Streams: on `stream.start` publish RTSP (or SRT) to the central MediaMTX at `publish_path` with `publish_credential` as the password
+11. Streams: on `stream.start` publish RTSP (or SRT) to `publish_url` (the ingest host, r2) at `publish_path` with `publish_credential` as the password
     (the backend's MediaMTX auth hook checks it); stop on `stream.stop` or at `max_duration_s` + 30 s by itself. Internal and external cameras.
 12. Never log the Wi-Fi passphrase, a sealed secret, a publish credential or a full QR code.
 
@@ -63,10 +63,7 @@ Nothing here is new contract: where the backend had to pick a detail the contrac
 - Q2: which sensors exist: door sensor, lock feedback, occupancy, enclosure tamper switch, battery/UPS, enclosure temperature?
 - Q3: is the internal camera on the current locker? Resolution / fps budget for two simultaneous streams on the Pi?
 - Q4: SRT in the camera pipeline, or RTSP only?
-- Q5 (new): where does the device learn the central MediaMTX ingest host? `stream.start` carries only `publish_path` and the credential.
-  **Backend assumes** a provisioning/configuration value; proposal: add `publish_url` to `stream.start` parameters (contract change).
-- Q6 (new): door events after `door.remote_open` need an `authorization_reference` (A1 door-events endpoint). Proposal: the backend adds
-  `authorization_reference` to the `door.remote_open` parameters (contract change), or remote-open door events go over MQTT only.
+- Q5, Q6: resolved in contract r2 (`stream.start.publish_url`, `door.remote_open.authorization_reference`).
 - A1-Q1: QR version 4 read distance and success rate from phone screens (glare, brightness).
 - A1-Q2: door sensor and lock feedback present? (Without them the proof level drops to `DEGRADED`.)
 - A1-Q3: the real inner size of the one door (the backend refuses parcels larger than 450 x 450 x 550 mm, a design value).
