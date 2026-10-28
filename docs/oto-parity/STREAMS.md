@@ -84,3 +84,11 @@ Existing endpoints (`merchant-shipping/*`, `integrations/*`, `notifications/*`) 
 - Commit small, with explicit paths (`git add <paths>`; never `git add -A`, `commit -a`, or `ruff format .`). Format only your own files. Message style: `feat(scope): …` with the attribution line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Never push, never merge, never touch `main`, the VPS, OTO data, real Salla stores, or Aramex production.
 - Report back with: what changed (commits), tests run (exact commands + results), open issues and anything another stream must know.
+
+## 6. Lead decisions after the OTO audit (2026-10-28, `docs/oto-reference/GAPS.md`)
+
+- G-022: the return enums in §3 stay frozen; add `scope: FULL | PARTIAL` (and `return_method` may gain `IN_STORE`, additive). OTO's "waiting return shipment" maps to `in_progress`.
+- G-016/G-017: carrier sub-statuses are an additive `sub_status` (code + label) on rows and a filter; the tab enum is unchanged.
+- G-013: QBox does NOT save parcel data when the merchant only asks for prices; parcel edits are saved only by an explicit Save / ship.
+- G-008: list rows carry `allowed_actions: [...]` computed by the backend (B); the panel (D) shows menus from it.
+- Gap ownership: each agent takes its own GAPS.md tickets after its current scope, P1 first, then P2; P3 only if time remains.
