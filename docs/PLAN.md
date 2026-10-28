@@ -182,3 +182,10 @@ Defaults chosen in phase 2 (owner may override):
 - Live view: on-demand device publish to the existing MediaMTX, WebRTC through the existing WHEP proxy, HLS fallback, 2 viewers per camera, no recording.
 
 Blocker found 2026-10-28: **the VPS is not a separate dev environment.** It runs one stack (`qbox-development-*` containers, `main` at `3b4f92c5`), and `backend.qbox.sa`, `dev.qbox.sa` (same server block), `merchant.qbox.sa` and `super-admin.qbox.sa` serve real merchants from it. Deploying `feature/oto-parity` there is a production deploy (stop-and-ask). Options for the owner: (a) a second, isolated staging stack on the VPS (own compose project, DB, Redis, ports, `staging.qbox.sa` + `staging-merchant.qbox.sa`), built only after a DB backup, with RAM/CPU headroom checked first (VPS has 2 cores, ~5 GB available, a 20 % CPU cap history); (b) a separate small staging VPS; (c) wait and deploy with the main release. Until then `docs/DEPLOY-DEV.md` documents the inspected layout and the staging plan, and nothing is deployed.
+
+Defaults chosen for shipping rule fallbacks (GAPS G-080, design `Qbox-Backend/docs/shipping/rule-fallbacks-design.md`, 2026-10-28; owner may override):
+- A second wallet charge is allowed only after the first charge's refund is posted. Refunds of wallet-paid orders are internal credits and immediate; card-paid orders are never auto-shipped.
+- The merchant is notified only when every allowed carrier has failed. Each fallback attempt is a line in the shipment history.
+- At most 2 fallbacks per shipment (3 carriers tried at most).
+- Fallbacks (1) rebook after a refused booking and (2) rebook after a carrier cancellation before pickup are built behind the new platform flag `shipping.auto_ship_fallbacks_enabled` (OFF; the owner turns it on, and it only works while `shipping.auto_ship_enabled` and the merchant switch are ON). (3) not picked up in time is an ops task and a merchant notice only: no automatic money movement, because Aramex has no cancel call.
+- An unknown booking outcome never triggers a fallback.
