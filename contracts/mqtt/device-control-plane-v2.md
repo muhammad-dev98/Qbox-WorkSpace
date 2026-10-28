@@ -159,10 +159,10 @@ The device applies a higher `config_version` only, and acknowledges with `comman
 | `telemetry.request` | `devices.view` | `{}` | `{}` (a `telemetry.report` follows) |
 | `device.reboot` | `devices.manage`, UI confirmation | `{"reason": "merchant_request"}` | `{}` acked `in_progress` before reboot; `succeeded` after boot with the same `command_id` |
 | `device.firmware_info` | `devices.view` | `{}` | `{"version", "build", "channel", "update_available": null}` |
-| `door.remote_open` | merchant **owner** only, confirmation, typed reason, audit | `{"compartment_index": 0, "reason": "text"}` | `{"door": "open"}`; door events follow over HTTPS. Never on a door that holds another customer's parcel unless the reason is `retrieve`. Refused while the locker is in `PORTAL_LOCKED`. |
+| `door.remote_open` | merchant **owner** only, confirmation, typed reason, audit | `{"compartment_index": 0, "reason": "text", "authorization_reference": "uuid"}` | `{"door": "open"}`; door events follow over HTTPS with that `authorization_reference` (A1 §5 step 5). Never on a door that holds another customer's parcel unless the reason is `retrieve`. Refused while the locker is in `PORTAL_LOCKED`. |
 | `wifi.scan` | `devices.manage` | `{}` | `{}` (a `wifi.scan_result` follows) |
 | `wifi.set_credentials` | `devices.manage`, UI confirmation, audit | §7.3 | §7.3 |
-| `stream.start` | `devices.stream` | `{"camera_uid": "cam_ext", "session_id": "uuid", "publish_path": "…", "publish_credential": "…", "max_duration_s": 600}` | `{"status": "RUNNING"}` |
+| `stream.start` | `devices.stream` | `{"camera_uid": "cam_ext", "session_id": "uuid", "publish_url": "rtsp://media.example:8554", "publish_path": "…", "publish_credential": "…", "max_duration_s": 600}` (`publish_url` = ingest host only, never credentials) | `{"status": "RUNNING"}` |
 | `stream.stop` | `devices.stream` or the backend on idle | `{"camera_uid": "cam_ext", "session_id": "uuid"}` | `{"status": "STOPPED"}` |
 
 ### 6.3 `command.ack` payload
@@ -221,6 +221,12 @@ At most 30 networks, strongest first; hidden SSIDs are left out. `security` valu
 
 The backend device simulator (`shipments/services/device_simulator.py` and its management command) implements every message in this document: telemetry on an interval, alerts, the scan and door HTTPS calls, command verification and acks (including signature and expiry rejection), Wi-Fi scan and set with both success and rollback paths (`--wifi-outcome ok|fail|silent`), and `stream.start`/`stop` publishing a test pattern (ffmpeg `testsrc`) to a local MediaMTX when one is running, or acking without media when not.
 
+Clarifications (backend, 2026-10-28): the device side lives in `hardware_devices/control_plane/simulated_device.py`, reached through
+`DeviceSimulator(device).control_plane(...)` and `manage.py qbox_simulate_device v2-announce|v2-telemetry|v2-alert|v2-commands`. In tests it
+publishes straight into the consumer's handler (no broker). It fetches the keyset as the device would, keeps the idempotency store, opens a
+sealed Wi-Fi secret only when given the certificate's private key (otherwise it acks `rejected` `DECRYPT_FAILED`), and publishes a stream only
+when `ffmpeg` and `QBOX_MEDIAMTX_PUBLISH_URL` (rtsp://) exist.
+
 ## 11. What firmware must implement (checklist for the hardware team)
 
 1. Announce `control_plane_versions: [1, 2]`; v2 envelope with `boot_id`, `seq`, `clock_synced`.
@@ -233,9 +239,23 @@ The backend device simulator (`shipments/services/device_simulator.py` and its m
 8. Streams: on-demand publish to MediaMTX with the one-time credential, stop on command or at `max_duration_s` + 30 s, internal and external cameras.
 9. Never log the Wi-Fi passphrase, publish credentials or full QR codes.
 
+## 11b. Revisions
+
+- r2 (2026-10-28, before any firmware): Q5 resolved, `stream.start` carries `publish_url`; Q6 resolved, `door.remote_open` carries `authorization_reference`. Both additive.
+
 ## 12. Open questions (hardware team)
 
 - Q1: certificate key type (P-256 assumed, §7.3).
 - Q2: which sensors exist: door sensor, lock feedback, occupancy, enclosure tamper, battery/UPS, enclosure temperature.
 - Q3: internal camera: present on the current locker? Resolution/fps budget for two simultaneous streams on the Pi.
 - Q4: is SRT available in the camera pipeline, or RTSP only?
+
+Clarifications (backend, 2026-10-28; answers welcome):
+
+- Backend-to-device messages (`command.request`, `configuration.set`) carry `boot_id: "backend"` and `seq: 0`; the device de-duplicates them by
+  `command_id` / `config_version`, never by `seq`.
+- Live view: viewers of the same camera share one stream; the publish path carries the first viewer's `session_id`. A viewer whose token is not
+  renewed within 120 s has left, so `stream.stop` can come before `stream_idle_timeout_s`. Renewal is `PATCH …/live-session/{session_id}/`.
+- Q5: how the device learns the central MediaMTX ingest host (`stream.start` has only `publish_path` and `publish_credential`).
+- Q6: `door.remote_open` has no `authorization_reference`, so its door events cannot use the A1 door-events endpoint yet.
+- The backend refuses `wifi.set_credentials` (409 `DEVICE_KEY_UNAVAILABLE`) for a certificate that is not P-256 or X25519 (Q1).
