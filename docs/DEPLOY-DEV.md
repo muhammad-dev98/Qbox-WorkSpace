@@ -51,3 +51,45 @@ owner releases the branch to `main` through the normal pipeline.
 3. Deploy staging, `manage.py migrate` on the staging DB only, health checks `/health/live` and `/health/ready`.
 4. Smoke checks: login on the staging panel, list shipments, simulator drop-off → pickup, Salla demo webhook → draft.
 5. Record the commit, time and results in this file.
+
+## 5. Brand portal (track.qbox.sa): what the owner sets up
+
+The branded tracking, COD-confirmation and returns pages are served by the backend at `/api/v1/portal/<slug>/<key>/...`. Customers reach them as `https://track.qbox.sa/<slug>/<key>/...` (`BRAND_PORTAL_BASE_URL`, default `https://track.qbox.sa`). Nothing links to them until the flag `brands.portal_links_enabled` is turned ON (default OFF: tracking links pushed to Salla/Zid and put in notices stay as they were).
+
+1. **DNS**: an `A` (and `AAAA` if used) record `track.qbox.sa` pointing at the same host as `backend.qbox.sa`.
+2. **TLS**: a certificate that covers `track.qbox.sa` (add it to the existing certificate, or a new one with certbot `-d track.qbox.sa`); redirect HTTP to HTTPS.
+3. **Reverse proxy**: a server block for `track.qbox.sa` that sends only `/<slug>/<key>/...` paths to the backend's `/api/v1/portal/...` and nothing else (the backend's own upstream name and certificate lines are as in `nginx-qbox-full.conf`):
+   ```nginx
+   server {
+       listen 443 ssl http2;
+       server_name track.qbox.sa;
+       # ssl_certificate / ssl_certificate_key / options as for backend.qbox.sa, with the track.qbox.sa certificate
+
+       location ~ ^/[a-z0-9-]+/[A-Za-z0-9_-]+/ {
+           rewrite ^/(.*)$ /api/v1/portal/$1 break;  # /<slug>/<key>/track/<ref>/ -> /api/v1/portal/<slug>/<key>/track/<ref>/
+           proxy_pass http://127.0.0.1:8000;          # the same backend upstream as backend.qbox.sa
+           proxy_set_header Host backend.qbox.sa;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto https;
+       }
+       location / { return 404; }
+   }
+   ```
+   Keep rate limiting working: the backend throttles these pages with `QBOX_THROTTLE_PUBLIC_TRACKING` (default 60/min per client), so the proxy must forward the real client address (`X-Forwarded-For`). Check the upstream address against the existing `backend.qbox.sa` block before using the one above.
+4. **Settings**: `BRAND_PORTAL_BASE_URL` (only if the host differs), the platform setting `brands.portal_links_enabled` (when the pages are tested), and for returns `shipping.return_links_enabled`.
+5. **Test before turning the flag on**: open `https://track.qbox.sa/<slug>/<key>/` from a brand's detail page in Brands (the "Tracking and returns link"), search a shipment of that brand, check Arabic (RTL) and English, check that a wrong key shows the same 404 page for every kind of wrong link.
+6. **Messages**: COD confirmation and status notices go through `QBOX_CUSTOMER_MESSAGE_PROVIDER` (`log` by default: nothing is sent). A real WhatsApp/SMS provider is added as a class in `shipping/services/customer_messages.py` (`PROVIDERS`) once the owner chooses one.
+
+## 6. Maps (merchant panel)
+
+The Warehouses page draws a Google map and "Fill from Map" lets the merchant click the exact spot when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is set at build time (`NEXT_PUBLIC_MAPS_PROVIDER=google` is the default). With no key the panel keeps its schematic map and makes no third-party call.
+
+1. Create a Google Maps JavaScript API key, restricted to the panel's domain (HTTP referrers) and to the Maps JavaScript API only.
+2. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for the panel build (it is public by design: the referrer restriction is the protection).
+3. **The panel's Content-Security-Policy must allow Google Maps** (`deploy/nginx/qbox-panel-headers.conf` is not changed by this branch; it is a security header, so the owner applies it): `script-src` add `https://maps.googleapis.com`; `connect-src` add `https://maps.googleapis.com`; `img-src` add `https://maps.gstatic.com https://maps.googleapis.com`; `style-src` add `https://fonts.googleapis.com`; `font-src` add `https://fonts.gstatic.com`. Without it the map fails to load and the panel falls back to the schematic map by itself.
+4. Mapbox: not built. Another provider is one more component next to `GoogleMapSurface` and one more branch in `activeProvider()`.
+
+## 7. WhatsApp / SMS
+
+COD confirmation, locker pickup codes and shipment status notices all send through one interface: `shipping/services/customer_messages.py` (`Provider.send(channel, phone, text) -> "sent" | "not_sent"`, chosen by `QBOX_CUSTOMER_MESSAGE_PROVIDER`, default `log`: it records that a message was due and sends nothing, never the text). When the owner chooses Unifonic, Taqnyat, Twilio or another provider, add a class with that `send` and register it in `PROVIDERS`; no other code changes. Credentials belong in the VPS environment, not in the repository.
