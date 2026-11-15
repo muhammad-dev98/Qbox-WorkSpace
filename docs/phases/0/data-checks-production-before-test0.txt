@@ -1,0 +1,35 @@
+# production, BEFORE the Phase 0 deploy, read-only, test=0, 2026-11-15T15:32:28Z
+== 1. per month (Asia/Riyadh): dashboard (orders) = ledger = invoices
+ month | orders | dashboard | ledger | invoices 
+-------+--------+-----------+--------+----------
+(0 rows)
+
+== 2. orders whose ledger total differs from the order total (should be none apart from pack/credit-covered ones, listed with why)
+ reference | env | total_minor | ledger_debits | why 
+-----------+-----+-------------+---------------+-----
+(0 rows)
+
+== 3. every paid booked order with a platform fee has exactly ONE platform-fee ledger line (booking posting + reclass posting together)
+ booked_paid_orders | exactly_one | none | more_than_one 
+--------------------+-------------+------+---------------
+                  0 |           0 |    0 |             0
+(1 row)
+
+== 4. no double 5 SAR: a quote never carries the fee in the markup AND in platform_fee_halalas; the Aramex rule has no fixed markup
+            name            | markup_bps | markup_fixed_halalas | platform_fee_halalas 
+----------------------------+------------+----------------------+----------------------
+ QBox platform fee (Aramex) |          0 |                  500 |                    0
+(1 row)
+
+== 5. ledger integrity: unbalanced transactions (must be 0)
+ unbalanced 
+------------
+          0
+(1 row)
+
+ERROR:  relation "shipping_feerule" does not exist
+LINE 1: ..._halalas AND created_at > (SELECT created_at FROM shipping_f...
+                                                             ^
+ERROR:  relation "shipping_feerule" does not exist
+LINE 1: ..., scope, flat_halalas, valid_from, is_active FROM shipping_f...
+                                                             ^

@@ -1,0 +1,74 @@
+[
+  {
+    "site": "merchant",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 5084,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "site": "merchant",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 4424,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "site": "merchant",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 8004,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "site": "merchant",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 6857,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "site": "super-admin",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 4035,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "site": "super-admin",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 5569,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "site": "super-admin",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 4200,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "site": "super-admin",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 4592,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  }
+]

@@ -1,0 +1,362 @@
+[
+  {
+    "app": "merchant",
+    "page": "payments",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 5245,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipments",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 8942,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipment-detail",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 5937,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipping-payments",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 5071,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "payments",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 2174,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipments",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 4981,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipment-detail",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 4134,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipping-payments",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 4641,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "payments",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 3445,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipments",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 2094,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipment-detail",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 4622,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipping-payments",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 2790,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "payments",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 2469,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipments",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 4867,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipment-detail",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 3190,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "merchant",
+    "page": "shipping-payments",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 2083,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "dashboard",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 1745,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 2074,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue-reconciliation",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 2082,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "money-flags",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 2073,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "shipments",
+    "lang": "en",
+    "viewport": "desktop",
+    "ms": 2107,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "dashboard",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 1919,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 1908,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue-reconciliation",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 1907,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "money-flags",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 1900,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "shipments",
+    "lang": "en",
+    "viewport": "mobile",
+    "ms": 1901,
+    "overflow": false,
+    "rtl": false,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "dashboard",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 1902,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 1923,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue-reconciliation",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 1906,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "money-flags",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 1926,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "shipments",
+    "lang": "ar",
+    "viewport": "desktop",
+    "ms": 1908,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "dashboard",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 1902,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 1901,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "revenue-reconciliation",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 1899,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "money-flags",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 1903,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  },
+  {
+    "app": "admin",
+    "page": "shipments",
+    "lang": "ar",
+    "viewport": "mobile",
+    "ms": 1903,
+    "overflow": false,
+    "rtl": true,
+    "problems": []
+  }
+]

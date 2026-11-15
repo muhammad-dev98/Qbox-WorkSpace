@@ -1,0 +1,24 @@
+DRY RUN  include_test=True  excluded=['QBJNDWMG5CTL', 'QBK4FH8VCG33', 'QBLB4LV8TXPD']
+  FEE_RECLASS            UAT  QBJ2G34BX97L  order=7806beb4-b9e1-43ad-9441-e0b022a0b8d7  500 halalas
+  PACK_COVERED           UAT  QB2L37HW3VPE  order=3dbd2640-d398-4cc1-8a00-2273c4dc5a65  0 halalas
+  FEE_RECLASS            UAT  QBDJZP453TDX  order=025adbbf-de5f-43d4-addf-5ff483778a2f  500 halalas
+  PACK_COVERED           UAT  QBUDQGWWV8SR  order=869bbdc4-9ce5-4737-8006-d020dc66675d  0 halalas
+  PACK_COVERED           UAT  QBEBFX5ESHHR  order=cc76b922-f929-44fb-a95a-c088549fb0f5  0 halalas
+  PACK_COVERED           UAT  QBH766E7SQWU  order=fb6cbd9e-8774-4930-b0a2-e708f2090014  0 halalas
+  PACK_COVERED           UAT  QBUXHB9ZFMEW  order=1023fd7d-1e7c-4854-bd50-3a765074934a  0 halalas
+  FEE_RECLASS            UAT  QBMACBB2GZPB  order=23d316d5-bed1-4ed6-8044-0f44def46099  500 halalas
+  PACK_COVERED           UAT  QBXVWPPC4D5V  order=1191171b-2384-4115-99db-49576edea5cb  0 halalas
+  PACK_COVERED           UAT  QBDXZV4ARVWB  order=5dc2ce64-3eb6-4562-8d73-146e1d9c3b87  0 halalas
+  FEE_RECLASS            UAT  QBRE59BF9BT7  order=e6205311-1c84-4de5-ad1e-3f0d33e52d2c  500 halalas
+  PACK_COVERED           UAT  QBJVM87S9Z2E  order=7fcdf34c-9c52-4192-b276-342cf94461b8  0 halalas
+  PACK_COVERED           UAT  QBZSR9TG5JF9  order=9da797a7-5887-4299-acb7-c76541431873  0 halalas
+  PACK_COVERED           UAT  QB4RHDYKLJYD  order=b7fde748-6a05-4f1d-91ab-261d20844adf  0 halalas
+  PACK_COVERED           UAT  QBJKYEPJRFXK  order=b6aaeb76-4148-4635-98a9-42b36b8a0b19  0 halalas
+  PACK_COVERED           UAT  QB8D2ULVYKZA  order=5cbcf730-7c78-40da-8a0a-53db437199b5  0 halalas
+  PACK_COVERED           UAT  QBQBQ26R78YB  order=e434eee8-3fad-4c1a-9021-b614142ae3f7  0 halalas
+  FEE_RECLASS            UAT  QBWY9L93YNSY  order=caf79c86-79ad-42b7-abf7-0b40269f0322  500 halalas
+  FEE_RECLASS            UAT  QBVMAU5QGJ2C  order=5ab37343-77e4-4a3a-9726-c76da71a758f  500 halalas
+  FEE_RECLASS            UAT  QBUA9KTQ4K8W  order=effa6cc8-f67f-464e-b219-6da47351e038  500 halalas
+counts={'FEE_RECLASS': 7, 'PACK_COVERED': 13}  charged_amount_changes=0
+
+# Applied on STAGING (copy of production, masked) after this dry run: the 7 FEE_RECLASS were posted, a second --apply posted nothing (idempotent), no ledger transaction is unbalanced.

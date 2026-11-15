@@ -1,0 +1,7 @@
+# production, 2026-11-15T17:50:25Z, live shipments only (no --include-test), the three imported shipments excluded
+## dry run
+DRY RUN  include_test=False  excluded=['QBJNDWMG5CTL', 'QBK4FH8VCG33', 'QBLB4LV8TXPD']
+counts={}  charged_amount_changes=0
+## apply (idempotent)
+APPLIED  include_test=False  excluded=['QBJNDWMG5CTL', 'QBK4FH8VCG33', 'QBLB4LV8TXPD']
+counts={}  charged_amount_changes=0

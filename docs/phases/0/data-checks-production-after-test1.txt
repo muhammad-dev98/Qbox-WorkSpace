@@ -1,0 +1,40 @@
+# production, AFTER the Phase 0 deploy, read-only, test=1, 2026-11-15T17:52:16Z
+== 1. per month (Asia/Riyadh): dashboard (orders) = ledger = invoices
+  month  | orders | dashboard | ledger | invoices 
+---------+--------+-----------+--------+----------
+ 2026-11 |     20 |     47725 |  47725 |        0
+(1 row)
+
+== 2. orders whose ledger total differs from the order total (should be none apart from pack/credit-covered ones, listed with why)
+ reference | env | total_minor | ledger_debits | why 
+-----------+-----+-------------+---------------+-----
+(0 rows)
+
+== 3. every paid booked order with a platform fee has exactly ONE platform-fee ledger line (booking posting + reclass posting together)
+ booked_paid_orders | exactly_one | none | more_than_one 
+--------------------+-------------+------+---------------
+                 20 |           0 |   20 |             0
+(1 row)
+
+== 4. no double 5 SAR: a quote never carries the fee in the markup AND in platform_fee_halalas; the Aramex rule has no fixed markup
+ quotes_with_fee_and_500_markup 
+--------------------------------
+                              0
+(1 row)
+
+            name            | markup_bps | markup_fixed_halalas | platform_fee_halalas 
+----------------------------+------------+----------------------+----------------------
+ QBox platform fee (Aramex) |          0 |                    0 |                    0
+(1 row)
+
+ id | scope  | flat_halalas |       valid_from       | is_active 
+----+--------+--------------+------------------------+-----------
+  1 | GLOBAL |          500 | 2020-01-01 00:00:00+00 | t
+(1 row)
+
+== 5. ledger integrity: unbalanced transactions (must be 0)
+ unbalanced 
+------------
+          0
+(1 row)
+
