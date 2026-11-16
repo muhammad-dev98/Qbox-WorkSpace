@@ -1,0 +1,152 @@
+# Known failing tests on main (baseline)
+
+Measured 2026-11-16 by the GitHub Actions **Tests** workflow, run serially on the commit before Phase 1 (`feature/known-failures-baseline`, which is `main` plus the CI workflow).
+**88 tests fail** (49 test classes or modules). None of them is touched by Phase 0 or Phase 1 work. This is the baseline: a failure that is not listed here is new and must be fixed before a deploy.
+The earlier estimate of 43 was a partial count (the first parallel run crashed). Two test modules no longer import and are skipped by the workflow (`ci/test_modules_skip.txt`): `pricing.tests.test_selectors` (uses the removed `PricingRule.EventType.HOMEOWNER_PICKUP`) and `accounts.tests.test_serializer_rules` (imports the removed `RegisterSerializer`).
+
+Causes seen in the logs: removed homeowner / service-provider / installation features still referenced by tests, tests written for the wallet-era rules, carrier and Salla fixtures that need the network, and a few ordering or timing flakes. Fixing them is Phase 8 (platform operations).
+
+| Test class | Failing tests |
+|---|---|
+| `accounts.tests.test_login_panel_behavior.LoginPanelBehaviorTests` | 4 |
+| `core.tests.test_all_modules_import.AllModulesImportTests` | 1 |
+| `core.tests.test_api_conventions.RoutePlacementTests` | 1 |
+| `core.tests.test_no_new_drf_yasg.NoNewDrfYasgTests` | 1 |
+| `factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests` | 8 |
+| `factory_ops.tests.test_device_ownership_on_completion.BackfillTests` | 3 |
+| `factory_ops.tests.test_device_ownership_on_completion.OwnershipOnCompletionTests` | 3 |
+| `factory_ops.tests.test_local_e2e_installation_journey.LocalEndToEndInstallationJourneyTests` | 1 |
+| `factory_ops.tests.test_technician_notifications.TechnicianNotificationTests` | 6 |
+| `financial.tests.test_payments_hardening.WebhookHardeningTests` | 1 |
+| `merchants.tests.test_access_gate.CoverageTests` | 1 |
+| `merchants.tests.test_account_crud.MerchantAccountCrudTests` | 1 |
+| `merchants.tests.test_kyb.KYBWorkflowTests` | 3 |
+| `packing.tests.test_services_api.AutomaticBoxViewTests` | 1 |
+| `packing.tests.test_services_api.OneBoxDecisionTests` | 1 |
+| `payments.tests.test_webhook_security.MoyasarWebhookEndpointSecurityTests` | 2 |
+| `sales_channels.tests.test_sync_engine.ParallelUpsertTests` | 1 |
+| `sales_channels.tests.test_tokens.ConcurrentRefreshTests` | 1 |
+| `shipments.tests.test_admin_shipments.AdminShipmentTests` | 2 |
+| `shipping.tests.carrier_contract.test_aramex_recorded.RecordedAramexTests` | 1 |
+| `shipping.tests.test_auto_fulfilment_e2e.AutoFulfilmentEndToEndTests` | 1 |
+| `shipping.tests.test_auto_ship_fallbacks.CarrierCancelTests` | 1 |
+| `shipping.tests.test_auto_ship_fallbacks.NextCarrierTests` | 3 |
+| `shipping.tests.test_auto_ship_fallbacks.NotPickedUpTests` | 1 |
+| `shipping.tests.test_frontend_readiness_m7.OpenAPIAndDocsTests` | 1 |
+| `shipping.tests.test_merchant_boxes.BoxTests` | 2 |
+| `shipping.tests.test_merchant_cod.CodLifecycleTests` | 3 |
+| `shipping.tests.test_merchant_cod.MerchantStatementTests` | 2 |
+| `shipping.tests.test_merchant_cod.PayoutRuleTests` | 5 |
+| `shipping.tests.test_merchant_cod.RemittanceTests` | 4 |
+| `shipping.tests.test_merchant_exceptions.CancelTests` | 2 |
+| `shipping.tests.test_merchant_exceptions.ReturnAndReshipTests` | 1 |
+| `shipping.tests.test_merchant_lockers_m6.SallaToDeliveredTests` | 1 |
+| `shipping.tests.test_merchant_offers.OfferTests` | 1 |
+| `shipping.tests.test_merchant_report_exports.ReportExportTests` | 1 |
+| `shipping.tests.test_merchant_shipping.ShipFromWalletTests` | 1 |
+| `shipping.tests.test_merchant_wallet.WalletMovementTests` | 2 |
+| `shipping.tests.test_order_actions.PrintTests` | 1 |
+| `shipping.tests.test_salla_aramex_return_e2e.SallaAramexReturnTests` | 1 |
+| `shipping.tests.test_shipment_packs.ShipmentPackTests` | 1 |
+| `shipping.tests.test_store_shipment_body.AdapterTests` | 2 |
+| `shipping.tests.test_wallet_retirement_report.WalletRetirementReportTests` | 1 |
+| `shipping.tests.test_wallet_topup.TopupTests` | 1 |
+| `subscription.tests.test_usage_tiers_month.MonthRolloverTests` | 1 |
+| `subscription.tests.tests.SuperAdminSubscriptionListApiTests` | 1 |
+| `unittest.loader._FailedTest.accounts.tests` | 1 |
+| `unittest.loader._FailedTest.pricing.tests` | 1 |
+| `verification.tests.test_otp_api.OTPApiTests` | 1 |
+| `verification.tests.test_sms_fallback_scope.SmsFallbackScopeTests` | 1 |
+
+## Full list
+
+```
+accounts.tests.test_login_panel_behavior.LoginPanelBehaviorTests.test_homeowner_login_is_account_retired
+accounts.tests.test_login_panel_behavior.LoginPanelBehaviorTests.test_retired_role_requested_at_login_is_account_retired
+accounts.tests.test_login_panel_behavior.LoginPanelBehaviorTests.test_service_provider_user_login_is_account_retired
+accounts.tests.test_login_panel_behavior.LoginPanelBehaviorTests.test_staff_without_admin_parent_login_is_account_retired
+core.tests.test_all_modules_import.AllModulesImportTests.test_every_project_module_imports
+core.tests.test_api_conventions.RoutePlacementTests.test_the_legacy_list_only_shrinks
+core.tests.test_no_new_drf_yasg.NoNewDrfYasgTests.test_only_allowlisted_files_use_drf_yasg
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_approve_and_fulfill_honors_an_explicit_asset_id
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_approve_and_fulfill_rejects_an_asset_id_that_is_not_ready
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_approve_and_fulfill_reserves_and_creates_installation_order
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_cannot_fulfill_a_non_pending_request_twice
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_create_request_is_idempotent_on_correlation_id
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_full_journey_reaches_active_and_assigns_customer_on_installation_order
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_no_inventory_raises_and_does_not_partially_fulfill
+factory_ops.tests.test_customer_request_service.CustomerRequestFulfillmentTests.test_reject_marks_request_rejected
+factory_ops.tests.test_device_ownership_on_completion.BackfillTests.test_a_device_out_of_service_is_skipped
+factory_ops.tests.test_device_ownership_on_completion.BackfillTests.test_a_device_owned_by_another_account_is_a_conflict_and_never_changed
+factory_ops.tests.test_device_ownership_on_completion.BackfillTests.test_dry_run_writes_nothing_and_apply_creates_the_owner_once
+factory_ops.tests.test_device_ownership_on_completion.OwnershipOnCompletionTests.test_flag_off_keeps_todays_behaviour_no_assignment_row
+factory_ops.tests.test_device_ownership_on_completion.OwnershipOnCompletionTests.test_flag_on_records_the_customer_as_current_owner
+factory_ops.tests.test_device_ownership_on_completion.OwnershipOnCompletionTests.test_qa_rejection_records_no_owner
+factory_ops.tests.test_local_e2e_installation_journey.LocalEndToEndInstallationJourneyTests.test_full_merchant_to_activation_journey
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_installation_completion
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_installation_started
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_request_approval
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_schedule
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_technician_assignment
+factory_ops.tests.test_technician_notifications.TechnicianNotificationTests.test_customer_is_notified_on_technician_en_route
+financial.tests.test_payments_hardening.WebhookHardeningTests.test_every_moyasar_webhook_is_throttled_per_ip_with_one_scope
+merchants.tests.test_access_gate.CoverageTests.test_every_url_is_classified
+merchants.tests.test_account_crud.MerchantAccountCrudTests.test_superadmin_can_create_update_verify_and_login_merchant_account
+merchants.tests.test_kyb.KYBWorkflowTests.test_end_to_end_signup_verification_resubmission_approval_and_installation
+merchants.tests.test_kyb.KYBWorkflowTests.test_signup_creates_draft_without_installation
+merchants.tests.test_kyb.KYBWorkflowTests.test_signup_rejects_role_injection_and_password_mismatch
+packing.tests.test_services_api.AutomaticBoxViewTests.test_the_overview_counts_what_qbox_packed_by_itself
+packing.tests.test_services_api.OneBoxDecisionTests.test_a_box_the_merchant_names_is_the_one_box_and_is_recorded_as_theirs
+payments.tests.test_webhook_security.MoyasarWebhookEndpointSecurityTests.test_every_webhook_returns_403_for_wrong_secret
+payments.tests.test_webhook_security.MoyasarWebhookEndpointSecurityTests.test_every_webhook_returns_503_when_secret_unset
+sales_channels.tests.test_sync_engine.ParallelUpsertTests.test_the_same_record_applied_by_many_workers_is_created_once
+sales_channels.tests.test_tokens.ConcurrentRefreshTests.test_parallel_refreshes_call_the_platform_once
+shipments.tests.test_admin_shipments.AdminShipmentTests.test_filters
+shipments.tests.test_admin_shipments.AdminShipmentTests.test_lists_every_account_with_owner
+shipping.tests.carrier_contract.test_aramex_recorded.RecordedAramexTests.test_a_booking_gives_a_waybill_and_a_rejection_a_readable_reason
+shipping.tests.test_auto_fulfilment_e2e.AutoFulfilmentEndToEndTests.test_a_cod_store_order_is_shipped_tracked_failed_retried_delivered_and_returned_by_itself
+shipping.tests.test_auto_ship_fallbacks.CarrierCancelTests.test_the_carrier_cancelling_books_the_next_carrier
+shipping.tests.test_auto_ship_fallbacks.NextCarrierTests.test_a_refused_booking_goes_to_the_next_carrier_and_the_wallet_pays_once
+shipping.tests.test_auto_ship_fallbacks.NextCarrierTests.test_every_carrier_failing_stops_at_two_fallbacks_and_tells_the_merchant_once
+shipping.tests.test_auto_ship_fallbacks.NextCarrierTests.test_no_other_carrier_left
+shipping.tests.test_auto_ship_fallbacks.NotPickedUpTests.test_a_late_pickup_is_a_task_and_a_notice_never_money
+shipping.tests.test_frontend_readiness_m7.OpenAPIAndDocsTests.test_error_code_catalog_is_documented
+shipping.tests.test_merchant_boxes.BoxTests.test_another_merchant_never_sees_or_changes_a_box
+shipping.tests.test_merchant_boxes.BoxTests.test_one_default_at_a_time_and_the_default_comes_first
+shipping.tests.test_merchant_cod.CodLifecycleTests.test_a_cod_problem_never_blocks_the_shipment
+shipping.tests.test_merchant_cod.CodLifecycleTests.test_only_cod_shipments_get_a_record_and_it_follows_delivery_cancel_and_return
+shipping.tests.test_merchant_cod.CodLifecycleTests.test_the_whole_life_of_a_cod_parcel_balances_and_pays_the_merchant_net_of_the_fee
+shipping.tests.test_merchant_cod.MerchantStatementTests.test_isolation_and_roles
+shipping.tests.test_merchant_cod.MerchantStatementTests.test_the_merchant_sees_amounts_by_stage_and_statements_never_the_carriers_statement
+shipping.tests.test_merchant_cod.PayoutRuleTests.test_a_cancelled_draft_gives_its_shipments_back_and_the_minimum_and_fee_guards_hold
+shipping.tests.test_merchant_cod.PayoutRuleTests.test_a_payout_cannot_be_marked_paid_before_approval_and_money_stays_put
+shipping.tests.test_merchant_cod.PayoutRuleTests.test_paying_out_is_closed_until_the_setting_is_on_and_the_preparer_cannot_approve
+shipping.tests.test_merchant_cod.PayoutRuleTests.test_the_report_adds_up
+shipping.tests.test_merchant_cod.PayoutRuleTests.test_the_schedule_only_prepares_drafts_and_never_approves_or_pays
+shipping.tests.test_merchant_cod.RemittanceTests.test_apply_posts_only_matched_lines_once_and_a_difference_needs_an_override
+shipping.tests.test_merchant_cod.RemittanceTests.test_import_is_a_report_only_and_classifies_every_line
+shipping.tests.test_merchant_cod.RemittanceTests.test_only_a_difference_line_can_be_accepted_and_a_bad_file_is_refused
+shipping.tests.test_merchant_cod.RemittanceTests.test_voiding_a_record_is_an_override_with_a_reason
+shipping.tests.test_merchant_exceptions.CancelTests.test_cancelling_before_pickup_refunds_the_wallet_in_full_and_cancels_at_the_carrier
+shipping.tests.test_merchant_exceptions.CancelTests.test_the_cancellation_fee_setting_is_kept_back
+shipping.tests.test_merchant_exceptions.ReturnAndReshipTests.test_a_return_from_the_customer_is_priced_paid_from_the_wallet_and_booked_as_a_return
+shipping.tests.test_merchant_lockers_m6.SallaToDeliveredTests.test_full_run
+shipping.tests.test_merchant_offers.OfferTests.test_shipping_a_chosen_offer_books_that_carrier_at_its_quoted_price
+shipping.tests.test_merchant_report_exports.ReportExportTests.test_shipments_and_wallet_csv_have_the_shipment_and_the_price_lines
+shipping.tests.test_merchant_shipping.ShipFromWalletTests.test_cod_needs_the_setting_flows_into_the_price_and_reaches_the_carrier
+shipping.tests.test_merchant_wallet.WalletMovementTests.test_a_shipment_charge_carries_its_shipment_and_lines_that_add_up_to_the_amount
+shipping.tests.test_merchant_wallet.WalletMovementTests.test_the_transactions_page_filters_by_type_and_pages
+shipping.tests.test_order_actions.PrintTests.test_labels_sheets_and_the_printed_flag
+shipping.tests.test_salla_aramex_return_e2e.SallaAramexReturnTests.test_salla_order_shipped_with_aramex_pushed_back_cancelled_and_returned_through_shipping
+shipping.tests.test_shipment_packs.ShipmentPackTests.test_a_shipment_uses_a_pack_shipment_and_takes_nothing_from_a_card
+shipping.tests.test_store_shipment_body.AdapterTests.test_a_new_shipment_is_made_once_under_the_apps_company_and_then_updated
+shipping.tests.test_store_shipment_body.AdapterTests.test_a_store_without_the_apps_company_gets_a_clear_error_that_is_not_retried
+shipping.tests.test_wallet_retirement_report.WalletRetirementReportTests.test_it_lists_the_balance_with_the_three_options_and_changes_nothing
+shipping.tests.test_wallet_topup.TopupTests.test_the_topped_up_money_ships_a_parcel
+subscription.tests.tests.SuperAdminSubscriptionListApiTests.test_superadmin_can_list_search_and_filter_subscriptions
+subscription.tests.test_usage_tiers_month.MonthRolloverTests.test_preview_and_ledger_agree_on_the_same_shipments
+unittest.loader._FailedTest.accounts.tests.test_serializer_rules
+unittest.loader._FailedTest.pricing.tests.test_selectors
+verification.tests.test_otp_api.OTPApiTests.test_sms_account_verification_uses_config_free_fallback_code
+verification.tests.test_sms_fallback_scope.SmsFallbackScopeTests.test_startup_warnings_are_logged_without_raising
+```

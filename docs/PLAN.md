@@ -1,191 +1,398 @@
-# QBox merchant panel (OTO-parity brief): plan
+QBox: Claude Code Execution Plan
 
-Written 2026-10-28 from the "senior full-stack engineer" brief (OTO-style merchant panel, Aramex, Salla, smart lockers).
-This is a **gap plan**: most of the brief is already built locally (unpushed) in Qbox-Backend and Qbox-Frontend-Panels.
-Milestones below cover only what is missing or what conflicts with the brief.
+Merchant panel upgrade + industry-grade Super Admin
 
-```text
-Repository:  Qbox-Backend (Django/DRF) and Qbox-Frontend-Panels (Next.js static export + react-router, pnpm/turbo)
-Ownership:   backend owns APIs, money, carriers, channels; panels own the merchant UI. Qbox-Hardware is not changed.
-Reason:      merchant shipping panel with OTO-equivalent workflows
-Contracts:   locker delivery reuses the existing device contracts (contracts/api/locker-device-v1.md, MQTT v1); no new contract
-Interface:   /api/v1/merchant-shipping/*, /api/v1/integrations/*, new /api/v1/merchant-home/, /support/tickets/, /merchant-api-keys/
-```
+Merchant panel: https://merchant.qbox.sa
+Super Admin: https://super-admin.qbox.sa
+Production VPS: root@69.62.125.223 (manual deploy over SSH)
+0. How to use this file
+Put this file in the repo root as docs/PLAN.md. Copy section 1 into the repo's CLAUDE.md so the agent reads the rules every session.
+Start Claude Code in the repo and paste the Master prompt (section 2).
+Then run one Phase prompt at a time (section 4). Don't start the next phase until the current one passes its exit test and you have approved it.
+Answer the Open decisions (section 6) before Phase 2. Phases 2, 3 and 5 depend on them.
+1. Standing rules for the agent (copy into CLAUDE.md)
+markdown
+# QBox — Agent Rules
 
-## 1. Repo audit (facts, not plans)
+## Business model (source of truth)
+- QBox is a logistics platform like OTO, plus our own smart-locker hardware ("QBox" devices).
+- Merchants ship using QBOX'S negotiated carrier contracts (we buy at carrier cost, sell at our price).
+- Two revenue streams:
+  1. Subscription plans (monthly/annual, module-gated like OTO: Free / Starter / Scale / Pro + add-ons).
+  2. Flat platform fee of 5 SAR on every shipment (stored as a configurable fee rule, default 5.00 SAR,
+     never hard-coded in UI or business logic).
+- Margin per shipment = sell price − carrier cost; platform fee is tracked separately.
+- NO WALLETS. The merchant buys each shipment at checkout (shipping price + 5 SAR fee + VAT) through the
+  payment gateway. No label is created until the payment succeeds. Remove/hide any wallet or top-up UI.
+- Subscriptions are billed separately (recurring card payment). Plans do NOT include free shipments:
+  the 5 SAR fee is always charged.
+- COD: QBox collects COD from carriers and holds it. Every merchant has a COD BALANCE
+  (collected and not yet paid out). Super admin creates SETTLEMENTS that pay the balance to the merchant's
+  verified IBAN. Shipping fees are NOT deducted from COD (the merchant has already paid at purchase) unless
+  a staff member records a manual adjustment with a reason.
 
-| Area | Stack and convention found |
-|---|---|
-| Backend | Django + DRF, PostgreSQL, Redis + Celery (beat), drf-spectacular (OpenAPI), DRF throttles, ruff, `manage.py test` (Django test runner), `scripts/quality_gate.sh`, standards ratchets (`scripts/standards/run.sh`: 300-line files, C901 baseline, import-linter, endpoint snapshot) |
-| Panels | `apps/merchant-panel` (React + react-router inside Next.js static export), TypeScript strict, Vitest + Testing Library, Playwright screenshot specs, i18n in `src/locales` (en/ar, RTL), light/dark, `scripts/check-no-fixtures.mjs` |
-| Auth / tenancy | `accounts.Account` + `accounts.Merchant` + `AccountMember` with capabilities (`view`, `send`, `billing`, ...); `merchants/access_scope.py` classifies every URL; every merchant query is scoped to the caller's merchant |
-| Feature flags | platform settings (`shipping.*`, `carriers.*`), all new money paths default OFF |
-| Docs that already describe this domain | `Qbox-Backend/docs/shipping/{design,progress,carrier-sandbox-checklist}.md`, `docs/carriers/*`, `docs/integrations/*`, `docs/shipments/RUNBOOK.md` |
+## Apps
+- Merchant panel: merchant.qbox.sa  (improve, don't break existing flows)
+- Super admin:    super-admin.qbox.sa (build to industry level)
 
-**OTO reference:** `docs/oto-reference/NOTES.md`, the layout and behaviour of every OTO page written in our own words from a read-only look at the owner's OTO account (2026-10-28). No screenshots are stored because the OTO lists show real customer data. The QBox panel copies that structure. It does not copy OTO's logo, art or wording.
+## Non-negotiable engineering rules
+1. Money is integer halalas (or DECIMAL(12,2)), never floats. Currency field on every money row.
+2. Every money movement is an immutable ledger entry (no UPDATE/DELETE on ledger rows; corrections = reversing entries).
+3. Every staff action in super admin writes an audit log row: actor, action, target, before, after, reason, IP, timestamp.
+4. Money-moving actions (fee changes, refunds, payouts, credit notes, flag changes that move money) require
+   maker-checker: one staff member proposes, a different one approves.
+5. Every new feature ships behind a feature flag, default OFF in production.
+6. Every DB migration has a working down/rollback and is tested on a copy of the DB before production.
+7. Never run test suites, builds of heavy assets, or load tests on the production VPS (CPU cap incident).
+   Build locally/CI; ship artifacts.
+8. OPERATING MODE (since 2026-11-16): development on production. Production is the only environment that matters; deploy there after tests pass (backup first, health check, authenticated browser checks with test accounts, roll back on failure). Staging (`qbox-staging`) exists for risky migrations and is not a required gate. See CLAUDE.md "Operating mode" for solo owner mode, test accounts and the stop-and-ask list.
+9. No secrets in the repo. Use .env files outside git; add .env.example with placeholders.
+10. Every superadmin list: server-side pagination, filters, search, CSV export, empty/loading/error states.
+11. Arabic + English (RTL support), Asia/Riyadh timezone for display, UTC in DB.
+12. PDPL: mask phone/email/national ID in lists; full value only on detail view with permission + audit.
 
-## 2. Feature list: built vs gap
+## VPS safety rules (development phase)
+- You may deploy to the VPS yourself after tests pass. Keep the deploy runbook (docs/PLAN.md section 5).
+- Before EVERY migration on the VPS: take a DB backup and check that it isn't empty. Keep the last 10 backups.
+- Never run destructive SQL (DROP, TRUNCATE, DELETE without WHERE) unless I approve it in chat.
+- Use the carrier sandbox and the payment gateway's test mode for all tests. Never create real carrier bookings or real card charges.
+- Never send WhatsApp/email/SMS outside the test recipient allow-list.
+- Never print or commit secrets. Never change SSH, firewall or user settings on the VPS without asking me.
+- If a deploy breaks a panel: roll back first, debug second.
 
-Legend: **built** = code + tests locally (unpushed, flags OFF), **partial**, **new**.
+## Definition of done (every task)
+- Unit + integration tests pass locally (never on the VPS).
+- Deployed to production (backup first) and verified in a real browser on merchant.qbox.sa and super-admin.qbox.sa with the test accounts; roll back at once on failure.
+- Playwright E2E run from the agent machine against the live URLs, using test accounts.
+- Audit log entries appear for every staff action tested.
+- Docs: runbook updated in docs/runbooks/<module>.md and CHANGELOG.md.
+2. Master prompt (paste first; the kickoff version is in section 10)
+text
+You are the lead engineer for QBox. Read CLAUDE.md and docs/PLAN.md fully before doing anything.
 
-| Brief item | Status | Where / what is missing |
-|---|---|---|
-| Carrier adapter interface + Aramex (quote, create, label, track, pickup, cities) | built | `shipping/adapters/aramex.py`, `aramex_env.py`; shared contract tests against a local fake server |
-| Aramex cancel shipment | built as ops task | Aramex has no cancel-shipment call in its collection; cancel = `PENDING_MANUAL` ops task + wallet refund |
-| Raw carrier call log, secrets redacted | built | `shipping.CarrierApiCall` |
-| Sandbox-only; live is config only | built | `ARAMEX_ENVIRONMENT` + live creds + `carriers.aramex.live_confirmed` (owner-only) + PRODUCTION account |
-| Recorded sandbox fixtures | **gap** | fixtures are constructed, never recorded; needs the UAT PIN/password (M2) |
-| Status normalisation (Pending ... Canceled) | partial | mapping exists (`CarrierStatusMapping`); **At Locker** and **Out for Delivery** to be checked as merchant tabs/filters (M2) |
-| Shipments: list, filters, bulk, labels, CSV, retry, cancel, returns, reship, claims | built | API `/api/v1/merchant-shipping/`, panel `/shipments*` |
-| COD record + reconciliation + payouts | built | `CodRecord`, `CodRemittance`, `CodPayout` (money flags OFF) |
-| Wallet: hold/charge on ship, refund on cancel, ledger, top-up, block when short | built | `financial.CreditAccount` (decision S1), top-up via checkout registry (`shipping.wallet_topup_enabled` OFF) |
-| Wallet invoices | partial | ZATCA invoices per charge exist; merchant **invoice list page** under Settings > Wallet is new (M3) |
-| Pricing: carrier cost 15 SAR + platform fee 5 SAR, per merchant/carrier/zone | partial | `RateCardEntry` + `ShipmentPricingRule` (scoped by account and zone) exist; seed the 15 + 5 defaults as data, expose them (M3) |
-| Merchant customer-facing rates (flat, per city, free over threshold) + below-cost warning | **new** | M5 |
-| Salla OAuth, install/uninstall, refresh, webhooks with signature check, queue, idempotency, backfill, reconcile | built | `sales_channels` (`WebhookInboxEvent` dedupe, `SyncRun`, `OutboundSyncTask`) |
-| Salla `shipment.creating` / `shipment.cancelled`, push-back (AWB, tracking, status) | built | `ChannelShipmentRef`, `channel_pushback` (`shipping.channel_pushback_enabled` OFF) |
-| Salla shipping routes / checkout rates | **new, unverified** | earlier research found no checkout-rate API; M5 re-reads docs.salla.dev (Shipping Routes) first |
-| Zid adapter | built (beyond a stub) | orders, webhooks, status push-back; delivery options not built |
-| Smart lockers: merchant-owned devices, compartments, delivery to locker, pickup code/QR | partial | `hardware_devices.Device/Compartment`, `shipments` delivery executions, access sessions, locker portal and device simulators exist; **merchant locker inventory page, "deliver to my locker" on a merchant shipment, uncollected/expiry handling for it** are new (M6) |
-| SMS/WhatsApp to customer | partial | email notices built; WhatsApp context exists in `accounts`; provider interface for customer SMS/WhatsApp new (M6) |
-| Home: greeting, 3 quick actions, Needs action, Quick overview counters with date range | **new** | M1 (counters from existing tab counts + date filter) |
-| Top bar: Ctrl+K search, Create Shipment, wallet dropdown, notifications, language, theme | partial | language/theme/notifications exist; Ctrl+K palette and wallet dropdown new (M1) |
-| Sidebar Main/Settings tabs | **new** | M1 (restructure, existing routes kept) |
-| Integrations: sales channels, shipping partners page | partial | channels page built; shipping partners (read-only status, carrier names behind `shipping.show_carrier_names`) new (M4) |
-| Performance: dashboard, analysis, reports CSV/PDF | partial | admin reports API exists; merchant reports + pages new (M7) |
-| Customer service tickets linked to shipments | **new** | `/support` page exists without a ticket model (M7) |
-| Settings: company profile, users/roles, pickup addresses, shipping rules, notifications, API keys, wallet + invoices | partial | profile, team, warehouses, shipping settings exist; API keys, notification preferences, invoices page new (M3/M7) |
-| Audit log, rate limits, validation, error envelope, OpenAPI | built | `activity_log`, DRF throttles, standard error envelope, drf-spectacular |
-| RUNBOOK | partial | `docs/shipments/RUNBOOK.md`, `docs/carriers/runbook.md`, `docs/integrations/local-run.md`; new consolidated `docs/RUNBOOK.md` (M7) |
+Goal: improve the merchant panel (merchant.qbox.sa) and complete the super admin (super-admin.qbox.sa)
+to industry level, phase by phase, following docs/PLAN.md. Each phase: build → test → deploy to the VPS
+by hand over SSH → verify in the browser → report.
 
-## 3. Data model: brief name → existing model
+Start with PHASE R (Reconnaissance) only. Do not write feature code yet.
+At the end of each phase, give me:
+1. What changed (files, migrations, flags)
+2. Test results (unit, integration, E2E) with counts
+3. Browser verification results, with screenshots for each checklist item
+4. Exit test result: PASS/FAIL with evidence
+5. Risks and anything you need me to decide
+Then STOP and wait for my approval before the next phase.
+3. Execution loop for every phase
+1. Plan     → write docs/phases/<phase>.md: tasks, schema changes, endpoints, screens, tests.
+2. Build    → branch phase-<n>-<name>; small commits.
+3. Test     → unit + integration locally; fix until green.
+4. Deploy   → manual SSH deploy to the VPS (section 5), with a DB backup first.
+5. Verify   → Playwright E2E + manual browser checks on both live panels (section 6), with screenshots.
+6. Fix      → repeat 2–5 until every check passes.
+7. Report   → format from the master prompt; update CHANGELOG + runbook; STOP for my approval.
+4. Phase prompts
+PHASE R — Reconnaissance (1–2 days)
+text
+Phase R. Read-only. No code changes, no production writes.
 
-| Brief table | QBox model |
-|---|---|
-| companies | `accounts.Merchant` (+ `Account`) |
-| users, roles | `accounts.AccountMember` capabilities, `rbac` |
-| sales_channel_connections | `sales_channels.ChannelConnection` |
-| customers, addresses | `merchant_customers.Customer`, `CustomerAddress` |
-| orders, order_items | `channel_orders.ChannelOrder` (items in the order payload) |
-| shipments, shipment_events | `shipments.Shipment`, `ShipmentEvent`, `ShipmentTrackingEvent` |
-| carrier_accounts | `shipments.CarrierAccount` |
-| carrier_requests_log | `shipping.CarrierApiCall` |
-| pickups | `shipping.Pickup`, `PickupShipment` |
-| returns | `Shipment` with kind RETURN |
-| wallets, wallet_transactions | `financial.CreditAccount` + ledger entries |
-| pricing_rules | `shipping.ShipmentPricingRule`, `RateCardEntry` |
-| lockers, locker_compartments, locker_assignments | `hardware_devices.Device`, `Compartment`, `shipments.DeliveryExecution` / `QboxAccessSession` |
-| notifications | `notifications.Notification` |
-| webhook_events | `sales_channels.WebhookInboxEvent`, `shipping.CarrierWebhookEvent` |
+1. Map the codebase: framework(s), backend, DB, queue/workers, MQTT broker for lockers, carrier integrations,
+   payment gateway, ZATCA module, notification providers, existing feature-flag system, auth.
+2. Map the VPS (read-only): ssh root@69.62.125.223 — OS, process manager (pm2/systemd/docker), nginx sites,
+   ports, DB location, disk/CPU/RAM, existing backups, cron jobs, SSL expiry, how the current deploy works.
+   Use SSH key auth. If only password login works, tell me. Don't put passwords in files or scripts.
+3. Browse merchant.qbox.sa and super-admin.qbox.sa with the test accounts I give you.
+   Screenshot every page; list every broken link, console error, failed network call, slow page (>2s),
+   and RTL/translation issue.
+4. Reproduce the known revenue bug: the dashboard shows 20 paid shipments while every shipment row says
+   "Nothing charged". Find the root cause in code and data. Don't fix it yet.
+5. List every place the 5 SAR fee, carrier cost, or sell price is calculated or hard-coded.
+6. Check whether a staging environment exists. If not, propose the cheapest safe setup
+   (separate DB + subdomains staging-merchant.qbox.sa / staging-admin.qbox.sa).
 
-**New tables (additive migrations only):**
-- `shipping.CustomerShippingRate` (merchant, kind FLAT/CITY/FREE_OVER, city nullable, amount_halalas, threshold_halalas, active, synced_at, channel_ref) (M5)
-- `support.Ticket`, `support.TicketMessage` (merchant, shipment nullable, category, status, priority, author, body, attachments) (M7)
-- `accounts.MerchantApiKey` (merchant, prefix, hashed secret, scopes, last_used_at, revoked_at; secret shown once) (M7)
-- `notifications.MerchantNotificationPreference` (merchant, event, channel, enabled) (M7)
-- merchant locker link if `Device` ownership is not already queryable per merchant (checked in M6 before adding anything)
+Deliverable: docs/phases/R-recon.md with an architecture diagram (mermaid), a page inventory for both panels,
+a bug list ranked by severity, a deploy method description, and a gap list against this plan.
+Exit test: I can read the report and understand the whole system without opening the code.
+PHASE 0 — Trust the numbers (1–2 weeks)
+text
+Phase 0: Money ledger and revenue correctness.
 
-## 4. API list (new only; everything else exists under `/api/v1/merchant-shipping/` and `/api/v1/integrations/`)
+Superadmin + backend:
+- Create `ledger_entries` (immutable): id, merchant_id, shipment_id?, invoice_id?, type
+  (platform_fee, carrier_charge, sell_charge, subscription, refund, cod_collected, cod_remitted,
+  cod_paid_out, credit_note, adjustment), amount_halalas, currency, direction (debit/credit),
+  reason, actor_id, created_at, reversal_of?.
+- Create `fee_rules`: id, name, type (flat|tiered), amount, tiers JSON, valid_from, valid_to, scope (global|plan|merchant).
+  Seed: global flat 5.00 SAR per shipment.
+- Write a shipment charge pipeline: on shipment creation, write a sell_charge, a carrier_charge (cost) and a platform_fee
+  as ledger rows in one DB transaction (idempotency key = shipment_id + type).
+- Fix the "20 paid vs Nothing charged" bug from its root cause. Write a backfill script for historical shipments
+  that is idempotent and dry-run first. Show me the dry-run output before running it.
+- Point the dashboard revenue, the shipment-list "charged" column and invoices at the ledger only.
+- Super admin page "Revenue reconciliation": per month, dashboard total vs ledger total vs invoice total, with the differences highlighted.
+- Super admin page "Money flags": auto-ship, COD, wallet top-up. Show the current state, who changed it, when, and why.
 
-| Method | Path | Milestone |
-|---|---|---|
-| GET | `/api/v1/merchant-shipping/overview/?date_from=&date_to=` (counts per tab in the range, open needs-action count) — **built M1** | M1 |
-| — | Ctrl+K search: no new endpoint; uses the shipments list `q` (reference, tracking no., recipient, store order no.); pages and actions are client-side | M1 |
-| GET | `/api/v1/merchant-shipping/offers/` (offers table: service, pickup/drop-off method, delivery method incl. "my QBox locker", ETA, price) | M2 |
-| GET | `/api/v1/merchant-shipping/failed-deliveries/` (Customer service tab) | M7 |
-| GET/POST/PATCH | `/api/v1/merchant-shipping/boxes/` (saved box sizes, default box) | M3 |
-| GET/POST/PATCH | `/api/v1/merchant-shipping/automation-rules/` (choose service by weight/city/channel) | M5 |
-| GET | `/api/v1/merchant-shipping/partners/` | M4 |
-| GET/POST/PATCH/DELETE | `/api/v1/merchant-shipping/customer-rates/` | M5 |
-| POST | `/api/v1/merchant-shipping/customer-rates/sync/` (Salla routes, if the docs confirm) | M5 |
-| GET | `/api/v1/merchant-shipping/lockers/` (+ compartments, availability) | M6 |
-| GET/POST | `/api/v1/support/tickets/`, `/{id}/messages/` | M7 |
-| GET | `/api/v1/merchant-reports/{shipments,cod,wallet,performance}/?export=csv|pdf` | M7 |
-| GET/POST/DELETE | `/api/v1/merchant-api-keys/` | M7 |
-| GET/PUT | `/api/v1/merchant-notification-preferences/` | M7 |
-| GET | `/api/v1/merchant-shipping/wallet/invoices/` | M3 |
+Merchant panel:
+- Shipment list: show sell price, 5 SAR platform fee and total charged per row, all from the ledger.
+- Billing page: transaction history from ledger (filter, CSV export).
 
-## 5. Page list (merchant panel)
+Tests:
+- Unit: fee rule resolution, halala math, idempotency, reversal entries.
+- Integration: create shipment → 3 ledger rows; cancel shipment → reversing rows.
+- E2E: create a test shipment as the test merchant; check that the merchant panel and the superadmin show the same numbers.
 
-Mirrors the OTO information architecture (`docs/oto-reference/NOTES.md`). Existing QBox routes are kept and redirected where a path changes.
+Browser verification:
+- merchant: shipment row shows non-zero charges; billing totals match the sum of rows.
+- super-admin: reconciliation page shows 0 difference for every month after backfill.
+Exit test: dashboard revenue == ledger == sum of invoices, for every month.
+PHASE 1 — Access control and audit (2 weeks)
+text
+Phase 1: Staff RBAC, 2FA, audit, maker-checker.
 
-**Main tab**
-- Home `/` (M1)
-- Shipping: Shipments `/shipments/<tab>` (built; restyle to the OTO toolbar with bulk Orders/Notify/Print/Tools menus, inline column filters, filter chips in M2), Returns (built, tabs restyled M7), Price calculator (built; offers table M2), Customer service `/customer-service` (failed deliveries + customer feedback, M7)
-- **Lockers** (QBox-only group): My lockers `/lockers`, locker deliveries (M6)
-- Integrations: Sales channels (built; card grid restyle M4), Shipping partners (M4)
-- Performance: Dashboard, Analysis, Reports `/performance/*` (M7)
+- Roles: super_owner, finance, operations, support, kyb_reviewer, hardware_engineer, analyst_readonly.
+  Permission matrix stored in DB (resource × action). Admin page to view/edit the matrix (super_owner only, audited).
+- Enforce permissions server-side on every superadmin endpoint (not just hiding buttons). Add a test that
+  calls every route as every role and checks the result against the matrix.
+- Mandatory TOTP 2FA for all staff; recovery codes; session list with "revoke"; optional IP allow-list per role.
+- `audit_logs` (append-only): actor, role, action, entity, entity_id, before JSON, after JSON, reason, ip, user_agent, ts.
+  Super admin page: search/filter by actor, entity, date; CSV export.
+- Maker-checker: `approval_requests` table + UI inbox. Required for fee rule changes, refunds, payouts,
+  credit notes, money flags. The maker can't approve their own request. Requests expire after 72h.
+- Impersonation: "View as merchant" is read-only, needs a reason, shows a red banner and is logged. Break-glass write access
+  needs super_owner approval and expires after 30 minutes.
 
-**Settings tab**
-- Account: My profile, Company, Notifications (M7)
-- Payments: Wallet and invoices (M3), COD wallet (built API, page M3)
-- Management: Pickup addresses / warehouses (built), Users and roles (built), Boxes (M3), Printing (label size, built in shipping settings)
-- Shipping: Shipping rules and automation (M5), Customer shipping rates (M5)
-- Communication: customer SMS/WhatsApp/email notices (M6)
-- Data: uploads and downloads logs (M7)
-- Developers: API keys, webhooks (M7)
-- Support tickets to QBox: existing `/support` (tickets M7)
+Merchant panel:
+- Team & roles page: polish the existing one: invite, role, remove, last login. Add optional 2FA for merchant users.
 
-**Top bar**: Ctrl+K palette (pages, actions, order/shipment lookup), Create Shipment, wallet dropdown (balance, top up, COD wallet, transactions), notifications, AR/EN, light/dark (M1).
-**Skipped from OTO on purpose**: promo/upgrade banners, own-rate carrier accounts (QBox is shipper of record), the 30-channel marketplace (only Salla, Zid), brands, products, return portal, customisable pages.
+Tests: permission matrix test, 2FA flow, maker≠checker, audit row created for each action.
+Browser verification: log in as each staff role and confirm what each can and can't see; propose and approve a fee change
+using two different staff accounts; check that the audit log shows before and after values.
+Exit test: no staff member can move money alone, and every action can be traced.
+PHASE 3 — Carrier contracts and margin (3–4 weeks)
+text
+Phase 3: Carrier contracts, cost vs sell, margin. This is QBox's core difference from OTO.
 
-## 6. Milestones (re-cut to the gaps; one commit or more per milestone, each with its gate)
+- `carriers`, `carrier_contracts` (versioned: version, valid_from/to, status draft|active|expired),
+  `rate_cards` (zone × weight band → cost), surcharges (fuel %, COD fee, remote area, return), SLA targets.
+- `sell_price_rules`: markup per carrier/zone/plan/merchant (percent or fixed), with priority order.
+- Quote engine: carrier cost + markup = sell price; + 5 SAR platform fee. Refuse below-cost quotes (keep the existing guard),
+  log every refused quote.
+- Every shipment stores snapshot: contract_version, cost, sell, markup, fee, margin (never recompute history).
+- Super admin screens: contracts list/detail with diff between versions; rate card upload (CSV/XLSX) with
+  validation preview; margin report (by carrier, zone, merchant, day); low-margin alerts;
+  rate-change simulator ("if the new card had applied last month, the margin would be X"); scheduled activation.
+- Carrier scorecards: on-time %, failed delivery %, damage %, avg pickup time; auto-disable or fallback rule
+  when a threshold is breached (behind a flag, needs approval).
+- Carrier invoice import: upload carrier invoice → line-by-line match to shipments → mismatches queue
+  (overcharged, unknown AWB, weight dispute) → dispute status.
 
-| # | Scope | Verified by |
-|---|---|---|
-| M1 | OTO-style shell: sidebar with Main/Settings tabs and collapsible groups (every entry above, "coming soon" for pages of later milestones), Home (greeting, 3 quick actions, Needs action, Quick overview 4×2 with date range and View links), top bar (Ctrl+K palette, wallet dropdown); `merchant-home/overview` and `merchant-search` APIs | backend tests (scoping, counts by range), panel unit tests, Playwright 1280/360 EN/AR light/dark |
-| M2 | Aramex against real UAT: smoke run, **record** scrubbed fixtures, fix response parsing, label report id, status list incl. At Locker / Out for Delivery | `aramex_sandbox_smoke --record`, contract tests on recorded fixtures |
-| M3 | 15 + 5 SAR defaults as seed data per merchant/carrier/zone, invoices list, wallet transactions page | pricing unit tests |
-| M4 | Shipping partners page; Salla app-type/scope check against current docs; Salla webhook simulator command for local testing | simulator replays + idempotency tests |
-| M5 | Customer shipping rates (flat/city/free-over) with below-cost warning; Salla routes sync **only if docs confirm the API**; calculator shows both QBox cost and customer rate | unit tests; doc citations in `shipping-in-stores.md` |
-| M6 | Merchant lockers page, "deliver to my locker" on merchant shipments (compartment assignment, pickup code/QR, expiry/uncollected → return to merchant), customer SMS/WhatsApp provider interface with a log-only provider | tests with the existing device simulators; no Qbox-Hardware change |
-| M7 | Tickets, merchant reports (CSV/PDF), Performance pages, notification preferences, API keys, `docs/RUNBOOK.md`, hardening | full backend gate + panel gate |
+Merchant panel:
+- Rate calculator / checkout: show carriers with price, ETA, and the 5 SAR fee as a separate line. Never show carrier cost or margin.
 
-## 6b. Owner decisions (2026-10-28)
+Tests: quote engine table-driven tests (zones × weights × surcharges), version snapshot, invoice matching.
+Browser verification: upload a test rate card, simulate, activate in staging; quote as the test merchant and check
+that the price matches the formula; import a sample carrier invoice and see the mismatches listed.
+Exit test: a monthly carrier invoice reconciles to our shipments, with the differences listed.
+PHASE 5 — Finance, COD and invoicing (4 weeks)
+text
+Phase 5: COD balances, settlements, invoices, ZATCA. No wallets: merchants pay per shipment at checkout.
 
-- Work on branch `feature/oto-parity` in each repo (worktrees `.worktrees/backend-oto`, `.worktrees/panels-oto`); nothing merged to main. Unpushed main work backed up to `wip/backup-2026-10-28` (backend 15a527c6, panels 3cf5195).
-- Same structure, flows and density as OTO; a better, modern UI with QBox brand, colours and wording. The product is OTO **plus the QBox locker hardware**: lockers get their own Main-tab group, a Home card, and a "deliver to my QBox" offer (M6).
-- Carrier names are shown to merchants by default (`shipping.show_carrier_names` ON), like OTO's offers table (M2).
-- Platform fee stays a pricing markup, but invoices, wallet transactions and the offers/price breakdown show two lines: "Shipping 15 SAR" and "Platform fee 5 SAR" (M2 offers, M3 invoices and wallet).
-- After each milestone: short summary, gate results, EN + AR screenshots of new pages; owner reviews before the next milestone.
+- Per-shipment payments: payment record per shipment (gateway ref, amount, VAT, status), refunds back to the
+  same card (maker-checker), and failed/abandoned payment handling. No label is created until payment succeeds.
+- COD ledger by stage: expected → collected_by_carrier → remitted_to_qbox → available_in_merchant_balance
+  → settled_to_merchant, with ageing.
+- Merchant COD balance = remitted COD not yet settled (pending vs available shown separately).
+- Settlements (super admin): create settlement for one or many merchants (select available COD lines) → approve
+  (maker-checker) → bank file export (confirm the bank format with me) → mark paid with a bank reference → statement PDF.
+  No automatic deduction of fees; manual adjustments only, with a reason and approval. Settlement schedule
+  per merchant (weekly / twice-weekly / on request) as a setting. The IBAN must be KYB-verified; an IBAN change
+  holds settlements for 48h and is audited.
+- Three-way reconciliation: carrier remittance file vs payment gateway settlement vs ledger; difference queue.
+- Merchant invoices: monthly = subscription + shipment fees (+ add-ons), 15% VAT, credit notes,
+  ZATCA submission queue (reuse the existing module) with status/retry, PDF in Arabic + English.
+- Dunning: past-due reminders on day 1, 7 and 14 → restrict new shipments (behind a flag) → suspend, each step audited.
+- Reports: AR ageing, VAT report, margin by carrier and merchant, COD float, accounting export (CSV/Xero/QuickBooks format, ask me which).
 
-## 6c. Status
+Merchant panel:
+- COD page: balance (pending / available), per-shipment COD status, next settlement date,
+  settlement history with downloadable statements.
+- Invoices page: per-shipment tax invoices + monthly subscription invoices, PDF download, ZATCA QR.
 
-| # | Status |
-|---|---|
-| M1 | built on `feature/oto-parity` (see commits); awaiting owner review |
-| M2 | next; UAT PIN/password go in `Qbox-Backend/.env` (owner) |
+Tests: payout calc, netting, VAT rounding, credit note reversal, ZATCA XML validation against the sandbox.
+Browser verification: run a payout in staging end to end with two staff accounts; download an invoice PDF
+and check VAT and the QR code; check that the merchant panel COD page matches the super admin.
+Exit test: a month-end close with zero unexplained differences.
+PHASE 2 — Merchant 360, plans and entitlements (2–3 weeks)
+text
+Phase 2: Merchant 360 and the plan/module engine (like OTO).
 
-## 7. Defaults chosen (no answer needed unless you disagree)
+- Catalog: plans (Free/Starter/Scale/Pro), modules (discounted rates, sales channels, warehouses, SLA mgmt,
+  WhatsApp/email notifications, customer service, branch mgmt, click & collect, order mgmt, lockers, API),
+  add-ons, limits (users, stores, free shipments, lockers, API calls). Versioned plan prices.
+- Entitlement service: `can(merchant, feature)` and `limit(merchant, key)` used by BOTH panels and the API.
+  Cache it, and clear the cache on change.
+- Per-merchant overrides: fee, limits, trial extension — each needs a reason and an end date, expires automatically, and is audited.
+- Lifecycle state machine: applied → kyb_review → approved → trial → active → past_due → restricted
+  → suspended → churned (with allowed transitions only); timeline on merchant page.
+- KYB queue: documents (CR, VAT cert, IBAN letter), approve/reject with reason, re-request docs.
+- Merchant 360 page: profile, KYB, stores/channels, plan & entitlements, wallet, invoices, shipments, lockers,
+  tickets, risk score, internal notes (staff-only), timeline of all events.
 
-- Existing stack and app layout (no TypeScript backend, no new `carriers` app); brief table names map to existing models (section 3).
-- Env names: existing `ARAMEX_ENVIRONMENT=sandbox|live`, `ARAMEX_*` credentials; `.env.example` documents the brief's names next to the real ones. Going live stays an env + platform-setting change (the owner-only `live_confirmed` switch stays).
-- Label `ReportID`: configurable; brief says 9201, the Aramex Postman collection used 9729. M2 tries both on UAT and keeps the one that works.
-- Platform fee 5 SAR = a fixed markup in `ShipmentPricingRule`, not a separate usage charge (design S2 unchanged), shown as its own line (owner decision above).
-- Lockers reuse the existing device model and simulators; a merchant's locker is a QBox device bought through the existing setup journey.
-- All new money and store-write paths ship behind flags, default OFF; nothing is pushed until you say.
-- Work is committed on `feature/oto-parity` with explicit paths, in separate worktrees; the uncommitted standards-refactor files in the backend main checkout are never touched.
+Merchant panel:
+- Plans page: compare plans, see the current plan and usage vs limits, upgrade/downgrade (proration), locked modules
+  show an upgrade prompt instead of an error.
+- Onboarding checklist: verify business → connect channel → add pickup address → first shipment → locker.
 
-## 8. Decisions that block
+Tests: entitlement matrix, override expiry, illegal lifecycle transitions rejected, proration math.
+Browser verification: downgrade the test merchant in staging and check that locked modules show the upgrade prompt;
+add an override and check that the merchant panel reflects it within 1 minute.
+Exit test: support can answer "why was this merchant charged this?" from Merchant 360 alone.
+PHASE 4 — Shipment operations desk (3 weeks)
+text
+Phase 4: Ops desk.
 
-1. **Aramex UAT PIN and password** (blocks the live UAT part of M2 only): the owner adds them to `Qbox-Backend/.env`.
+- Global search (one box): AWB, order no., phone, merchant, locker ID, compartment code.
+- Exception queues with SLA timers and owners: booking failed, no carrier pickup >24h, stuck in transit >N days,
+  lost, damaged, failed delivery, return pending, locker parcel expired, COD not remitted.
+- Actions (audited, permission-checked): retry booking, rebook with another carrier (shows the cost difference),
+  cancel, correct status (with reason), refund the fee (maker-checker), contact the customer (template).
+- Claims workflow: open → evidence → carrier claim filed → approved/rejected → credit to merchant (ledger).
+- Saved views, bulk actions (with preview + confirm), CSV export.
 
-## 9. Phase 2 (2026-10-28, orchestrator brief): multi-agent run to close PARITY.md
+Merchant panel:
+- Shipment detail: full tracking timeline, proof of delivery, open claim/return button, support chat link.
+- Bulk shipment upload (CSV) with a validation preview and per-row errors.
 
-Streams, file ownership, frozen enums and API shapes: `docs/oto-parity/STREAMS.md`. Device contract: `contracts/mqtt/device-control-plane-v2.md` (frozen for backend + simulator; firmware review pending).
-Agents A (OTO audit), B (shipping backend), C (channels + developer APIs), D (merchant panel), E (devices, backend + panel) run in parallel on their own branches; F (QA/E2E) starts after the first merge. The lead merges into `feature/oto-parity` and pushes it so CI runs the full gates (local machine: one heavy job at a time).
+Tests: queue rules, rebook cost diff, claim → ledger credit.
+Browser verification: create stuck test shipments in staging; clear one end to end in under 2 minutes; check the audit trail.
+Exit test: support clears a stuck shipment in under 2 minutes, with a visible trail.
+PHASE 6 — Locker fleet console (3–4 weeks)
+text
+Phase 6: Smart-locker fleet (QBox's hardware advantage).
 
-Defaults chosen in phase 2 (owner may override):
-- **Merchant-locker codes stay `QL1` (HMAC-SHA256, server-verified, online only)** instead of Ed25519. They already meet the other token rules (unguessable, bound to device + compartment + shipment + purpose, single use, 72 h expiry, revoked on cancel/reship/return, no order number inside). Ed25519 adds value only when the device verifies offline, which addendum A1 §4 rules out for now; `Q2` Ed25519 tokens (locker-device v2) remain the path if offline opening is wanted. The QR stays version 4 (easier to read from a phone screen).
-- **Device commands are Ed25519-signed** (a command keyset separate from token keys) and Wi-Fi passphrases are sealed to the device certificate's public key (ECIES); the backend keeps no clear password.
-- Scan validation and parcel-moving door events stay on HTTPS mTLS (addendum A1); MQTT v2 carries telemetry, alerts, Wi-Fi, stream control and command acks.
-- Live view: on-demand device publish to the existing MediaMTX, WebRTC through the existing WHEP proxy, HLS fallback, 2 viewers per camera, no recording.
+- Fleet map + list: status (online/offline/degraded), last heartbeat, firmware, temperature, power, tamper,
+  compartment occupancy, assigned merchant/site.
+- Locker detail: compartments grid (free/occupied/faulty/reserved), parcel in each, access log, events.
+- Remote actions (MQTT, needs a reason, audited, hardware_engineer role only): open compartment, reboot, lock/unlock,
+  maintenance mode. Show the device acknowledgement or a timeout.
+- Firmware rollout: upload a build → canary 5% → waves → auto-pause on error rate → rollback.
+- Parcel lifecycle: deposit → notified → collected | expired → return; collection code resend; abandoned parcel queue.
+- Alerts: offline > 10 min, tamper, temperature out of range → automatic maintenance ticket + notification.
+- Installation pipeline (link to the factory panel): ordered → built → QA → shipped → installed → live.
+- Reports: uptime per locker vs SLA, utilisation %, revenue per locker.
 
-Blocker found 2026-10-28: **the VPS is not a separate dev environment.** It runs one stack (`qbox-development-*` containers, `main` at `3b4f92c5`), and `backend.qbox.sa`, `dev.qbox.sa` (same server block), `merchant.qbox.sa` and `super-admin.qbox.sa` serve real merchants from it. Deploying `feature/oto-parity` there is a production deploy (stop-and-ask). Options for the owner: (a) a second, isolated staging stack on the VPS (own compose project, DB, Redis, ports, `staging.qbox.sa` + `staging-merchant.qbox.sa`), built only after a DB backup, with RAM/CPU headroom checked first (VPS has 2 cores, ~5 GB available, a 20 % CPU cap history); (b) a separate small staging VPS; (c) wait and deploy with the main release. Until then `docs/DEPLOY-DEV.md` documents the inspected layout and the staging plan, and nothing is deployed.
+Merchant panel ("My QBox"):
+- My lockers: status, occupancy, parcels waiting, expired parcels, request maintenance, usage stats.
 
-Defaults chosen for shipping rule fallbacks (GAPS G-080, design `Qbox-Backend/docs/shipping/rule-fallbacks-design.md`, 2026-10-28; owner may override):
-- A second wallet charge is allowed only after the first charge's refund is posted. Refunds of wallet-paid orders are internal credits and immediate; card-paid orders are never auto-shipped.
-- The merchant is notified only when every allowed carrier has failed. Each fallback attempt is a line in the shipment history.
-- At most 2 fallbacks per shipment (3 carriers tried at most).
-- Fallbacks (1) rebook after a refused booking and (2) rebook after a carrier cancellation before pickup are built behind the new platform flag `shipping.auto_ship_fallbacks_enabled` (OFF; the owner turns it on, and it only works while `shipping.auto_ship_enabled` and the merchant switch are ON). (3) not picked up in time is an ops task and a merchant notice only: no automatic money movement, because Aramex has no cancel call.
-- An unknown booking outcome never triggers a fallback.
+Tests: use a simulated locker (an MQTT simulator script) in staging. NEVER send remote commands to production lockers
+during tests unless I name a specific test unit.
+Browser verification: stop the simulator → alert + ticket appear; open a compartment on the simulator → ack shown.
+Exit test: an offline locker raises an alert and a ticket before a merchant complains.
+PHASE 7 — Command center, risk, analytics (3 weeks)
+text
+Phase 7: Owner command center.
+
+- Executive dashboard (Asia/Riyadh day boundaries): GMV, shipments, platform fee revenue (5 SAR × count),
+  subscription MRR, carrier cost, gross margin, COD float, active merchants, new/churned, locker uptime.
+  Every KPI has a tooltip definition and links through to the underlying rows. Every figure is read from the ledger.
+- "Needs attention" queue across all modules: owner, age, severity.
+- Risk: COD exposure limit per merchant, velocity rules (sudden volume spike, high RTO %), restrict on unpaid fees,
+  fraud flags; risk score shown on Merchant 360.
+- Analytics: cohorts, churn, ARPU, LTV, carrier mix, forecast; scheduled daily/weekly email report.
+Browser verification: the dashboard numbers match the reconciliation page and the Phase 0 ledger totals.
+Exit test: the owner can run the business from one screen each morning.
+PHASE 8 — Platform operations (parallel, 2–3 weeks)
+text
+Phase 8: Platform ops.
+- Feature-flag console: global / per-plan / per-merchant targeting, scheduling, approval for money flags, history.
+- Notification templates (AR/EN; WhatsApp/email/SMS) with preview + test send to an allow-list only.
+- Reason-code lists, merchant announcements (banner in the merchant panel).
+- Integration monitor: webhooks in/out, carrier API errors, sales channels (Salla, Zid, Shopify), MQTT;
+  retry + dead-letter queue views.
+- Support inbox/tickets linked to merchant + shipment.
+- PDPL: data export and deletion requests workflow with SLA and audit.
+- Observability: error tracking (Sentry or similar), uptime checks for both domains + API, alerts for failed payments,
+  carrier error spikes, offline lockers, disk > 80%, SSL < 14 days.
+5. Manual VPS deploy runbook (agent follows this every time)
+text
+Pre-deploy (local/CI, never on the VPS):
+1. All tests are green; build artifacts are built locally/CI.
+2. git tag release-YYYYMMDD-HHMM; CHANGELOG updated.
+3. Write down the commit list, the migrations (up + down), any new env vars and the rollback steps in docs/deploys/<tag>.md.
+4. Development phase: go ahead without waiting. (After go-live, wait for my "deploy".)
+
+Deploy (ssh root@69.62.125.223, key-based auth):
+5. Check disk/CPU/RAM; abort if disk > 85% or load is high.
+6. Back up the DB: dump to /var/backups/qbox/db-<tag>.sql.gz; check that the size is > 0 and the file lists tables.
+7. Back up the current release directory (or keep the previous release symlink).
+8. Upload the artifact (rsync/scp) to /var/www/qbox/releases/<tag>/; link the shared .env.
+9. Run migrations.
+10. Switch the `current` symlink; reload the app (pm2 reload / systemctl reload) with zero downtime; nginx -t && reload if changed.
+11. Health checks: curl the /health endpoints for the API, merchant and super-admin → 200; tail the logs for 2 minutes with no new errors.
+
+Rollback (if any check fails):
+12. Point the symlink back to the previous release, reload, run the migration down if needed, and restore the DB backup only if data was corrupted.
+13. Report what failed.
+
+Security hardening (do once, in Phase 1, with my approval):
+- Create a non-root `deploy` user with sudo limited to reload commands; SSH key only; disable password login;
+  later disable root SSH login. Firewall: allow 22 (ideally restricted IPs), 80, 443, and the MQTT TLS port only.
+- Daily automated DB backups off-server, with a monthly test restore.
+6. Browser verification protocol (after every deploy)
+
+Use a real browser. Take a screenshot of every step and save it to docs/phases/<phase>/screens/.
+
+Global checks, both domains
+
+[ ] Valid SSL, no mixed content, no console errors, no failed network calls (4xx/5xx)
+[ ] Login, logout, 2FA, session expiry and the "no permission" page all work
+[ ] Arabic RTL and English layouts both look correct; mobile width (390px) for the merchant panel
+[ ] Every page loads in under 2 s; tables paginate; exports download
+[ ] Empty, loading and error states render (not blank screens)
+
+Merchant panel (test merchant only)
+
+[ ] Dashboard numbers equal the sum of the shipment list and billing
+[ ] Create a test shipment in carrier sandbox/test mode → the price breakdown shows the 5 SAR fee line → the label is generated
+[ ] Shipment detail timeline, invoices PDF, COD page, plans page, team page, My QBox
+
+Super admin
+
+[ ] The test shipment appears with cost, sell, fee and margin; the ledger rows match
+[ ] The action you just tested appears in the audit log with before/after values
+[ ] Reconciliation page shows 0 difference
+[ ] Role-restricted pages are blocked for the analyst_readonly role
+
+Production rule: on production, checks are read-only except on the test merchant. No real carrier bookings, payouts, refunds or locker commands.
+
+7. Merchant panel improvements (spread across phases)
+Area	Improvement	Phase
+Billing	Ledger-based charges, 5 SAR line visible, transaction export	0
+Team	Roles polish, optional 2FA, last login	1
+Plans	Plan compare, usage vs limits, upgrade prompts on locked modules	2
+Onboarding	Step checklist to the first shipment	2
+Checkout	Carrier comparison: price, ETA, fee line	3
+Shipments	Timeline, POD, claims/returns, bulk CSV upload	4
+COD & invoices	Payout status, statements, ZATCA PDFs	5
+My QBox	Locker status, occupancy, expired parcels, maintenance requests	6
+Global	AR/EN, RTL, mobile, notifications centre, announcements	8
+8. Order and timeline
+
+R → 0 → 1 → 3 → 5 → 2 → 4 → 6 → 7, with 8 running in parallel. These phases protect revenue first, then daily operations, then the hardware, then analytics. Estimate: about 5–6 months with one team, about 3–4 months with two.
+
+9. Decisions
+
+Decided
+
+Revenue: subscription + flat 5 SAR per shipment (configurable fee rule).
+Carriers: QBox's own contracts; merchants never see carrier cost.
+Payment: no wallets; the merchant pays for each shipment at checkout through the gateway.
+Plans do not include free shipments; the 5 SAR fee is always charged.
+COD: QBox collects and holds COD; merchants have a COD balance; super admin settles it to the merchant's IBAN.
+No automatic fee deduction from COD.
+Environment: development on production (owner decision 2026-11-16): deploy directly to the VPS with a backup first and verify there with test accounts. Staging is optional.
+
+Still open (agent asks when it reaches the relevant phase):
+
+Which payment gateway (Moyasar, HyperPay, Tap, …), and does it support saved cards for subscriptions?
+The bank file format for settlements, and the default settlement schedule.
+Accounting export format.

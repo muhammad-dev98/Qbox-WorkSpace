@@ -21,10 +21,17 @@ Source of truth: this file and `docs/PLAN.md`. Repository boundaries and ownersh
 
 ## Environments (read this before touching the VPS)
 - The VPS `69.62.125.223` runs the stack named `qbox-development` and it IS production: real merchants, one database (`qbox_development`). `dev.qbox.sa` is an alias of production.
-- Staging (approved 2026-11-15): same VPS, its own compose project `qbox-staging`, own database, own ports on 127.0.0.1, basic auth, merchant data masked.
-  It must never connect to the production database. Production data is copied in (masked), never the other way.
-- Pushing `main` triggers the GitHub Actions auto-deploy. Do not push `main` unless the owner says so. Hand deploys over SSH follow `docs/PLAN.md` section 5.
+- Staging (`qbox-staging`, own database, 127.0.0.1 ports) stays available for risky migrations and rehearsals. It is NOT a required gate (owner decision 2026-11-16). It never connects to the production database.
+- Pushing `main` triggers the GitHub Actions auto-deploy. Do not push `main` unless the owner says so; the default is a hand deploy from the feature branch over SSH (`docs/PLAN.md` section 5). GitHub Actions only runs tests and builds the panel artifacts.
 - Backup branches: `backup/2026-11-15` on both repos holds everything that was unpushed.
+
+## Operating mode (owner decision 2026-11-16): development on production
+- Production (VPS 69.62.125.223, merchant.qbox.sa, super-admin.qbox.sa) is the only environment that matters. Deploy straight to production once tests pass.
+- Every deploy: production DB backup first (verify non-empty, keep the last 10) -> deploy -> health check -> authenticated browser checks on production with the test accounts -> roll back immediately on failure.
+- Test accounts only, Aramex sandbox, Moyasar test keys, messages only to the allow-list, no printed secrets, no DROP/TRUNCATE/unscoped DELETE, never touch real merchants' charges, packs or COD.
+- Test accounts (`is_test`) are created by a management command, can never approve real requests or count as an approver (server-side), and their data is excluded from live KPIs. Their credentials live only in `.env.e2e` on the agent machine (gitignored, never printed). The test super admin `e2e-superadmin` is enabled only for the duration of a test run, then disabled and its sessions revoked.
+- One real super admin (the owner). Do not create another real super admin. **Solo owner mode** (maker-checker): when no other active, non-test staff member holds approve rights for an action, the super admin may self-approve with a written reason, a fresh authenticator check and an email alert to the owner; the audit entry is flagged "self-approved (solo mode)". As soon as a second eligible approver exists, two-person approval is enforced automatically for that action.
+- Phases continue without waiting for approval. Stop and ask only for: real money or a real merchant's charges/packs/COD/settlement (the first real settlement needs the owner), a live key where a test key belongs or a step that would print a secret, DROP/TRUNCATE/unscoped DELETE or an irreversible migration, a failed backup or rollback, a business decision not covered in `docs/PLAN.md`, SSH/firewall/DNS/system-user changes. A failed exit test is fixed before the next phase.
 
 ## Non-negotiable engineering rules
 1. Money is integer halalas, never floats. Currency on every money row.
@@ -49,6 +56,6 @@ Source of truth: this file and `docs/PLAN.md`. Repository boundaries and ownersh
 - Read-only `SELECT`s against production are allowed in every phase (use a read-only transaction).
 
 ## Definition of done
-- Unit and integration tests pass locally. Staging deployed and verified in a real browser, then production, per `docs/PLAN.md` section 6.
+- Unit and integration tests pass (GitHub Actions Tests workflow; never on the VPS). Deployed to production (backup first) and verified there in a real browser with the test accounts; staging is optional.
 - Playwright E2E against the live URLs with test accounts; screenshots in `docs/phases/<phase>/screens/`.
 - Audit events exist for every staff action tested. Runbook and CHANGELOG updated.
