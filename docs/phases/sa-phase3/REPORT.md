@@ -31,4 +31,8 @@ Checked on 2026-11-17 (deployed commit d91c31c1, panels release 329ec3c-p3).
 
 **Browser, by reading (production, super admin):** Support desk (stats, filters, saved replies; one saved reply created), Claims desk (empty state, 0 open), Exceptions desk (four group tabs, all 0). Production has no live claims or exceptions, so only empty states could be checked there.
 
-**Not yet done:** the cross-panel support scenario (`e2e-prod/prod-support-flow.spec.ts`) and `prod-superadmin-phase3.spec.ts` have not passed on production. The run stopped at the test merchant sign-in ("Invalid credentials"): `qbox_test_accounts status` reports the test merchant as missing. The test accounts must be re-created before these specs can run.
+**Production specs (test accounts, no screenshots):**
+- The test merchant had gone missing; `qbox_test_accounts create` re-created only that account and the credentials were merged into the gitignored `.env.e2e` (nothing printed).
+- `prod-support-flow.spec.ts`: 4 of 4 passed. The merchant opened a request, staff saw it, an internal note stayed hidden from the merchant, a public reply reached the merchant, the merchant answered, staff resolved it.
+- `prod-superadmin-phase3.spec.ts`: passed.
+- `e2e-superadmin` confirmed OFF afterwards.
