@@ -44,3 +44,8 @@ Started 2026-11-17. The owner asked for an open-ended loop: audit both panels en
 - **Finding:** the "subtle" text colour (stat hints, table headers, chart axes, 72 places across both panels) was 3.0 to 3.2:1 in light mode and 3.9 to 4.4:1 in dark mode.
 - **Fix:** one change in the shared design system (`--qbox-foreground-subtle`: light `#667085`, dark `#868c9b`, all surfaces now 4.7 to 6:1). Super admin `6f1-bc`, merchant `6f1-bm`.
 - **Result:** 10 super admin pages and 12 merchant pages, light and dark: no contrast findings. Remaining merchant finding is the known first-load KYB 404.
+
+## Iteration 7 (2026-11-18): Full contrast crawl
+- **Method:** every route of both panels in dark mode (51 super admin pages, 53 merchant pages), then the merchant panel at phone width in Arabic and dark.
+- **Findings and fixes:** the "Active" pill in Warehouses used the plain success colour (3.3:1 on dark): it now uses the AA-safe text token; the owner-share total in the onboarding wizard used plain success/danger colours for text: now the text tokens. Super admin `7g1-bc`, merchant `7g1-bm`.
+- **Result:** super admin 51 of 51 clean; merchant: no contrast, overflow or labelling findings in any mode; only the known first-load KYB 404 remains.
