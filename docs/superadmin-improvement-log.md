@@ -38,3 +38,9 @@ Started 2026-11-17. The owner asked for an open-ended loop: audit both panels en
 ## Iteration 5 (2026-11-18): Saved views on every main list, index review
 - **Saved views:** the merchant list already had named filter sets. They now work on the Ledger, Pickup desk, Claims desk, Support desk, Fleet, Field work and Leads lists too (one set per list, kept in the staff member's browser, a convenience only). Super admin `5e1-bc`; production spec `prod-batch-e.spec.ts` passed; the Fleet/Field and money specs (phases 4 and 5) still pass.
 - **Index review (read only on production):** the largest tables are the sales channel audit trail (54k rows) and sync runs (53k); every table behind the new desks has under 8,000 rows, so the new list queries need no extra index today. Worth revisiting when webhook deliveries or carrier API calls pass roughly 100k rows.
+
+## Iteration 6 (2026-11-18): Colour contrast (accessibility)
+- **Audit extended:** the crawler now measures text contrast (light and dark, `AUDIT_DARK=1`) against WCAG AA (4.5:1, 3:1 for large text).
+- **Finding:** the "subtle" text colour (stat hints, table headers, chart axes, 72 places across both panels) was 3.0 to 3.2:1 in light mode and 3.9 to 4.4:1 in dark mode.
+- **Fix:** one change in the shared design system (`--qbox-foreground-subtle`: light `#667085`, dark `#868c9b`, all surfaces now 4.7 to 6:1). Super admin `6f1-bc`, merchant `6f1-bm`.
+- **Result:** 10 super admin pages and 12 merchant pages, light and dark: no contrast findings. Remaining merchant finding is the known first-load KYB 404.
