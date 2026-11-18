@@ -25,3 +25,7 @@ Started 2026-11-17. The owner asked for an open-ended loop: audit both panels en
 - Super admin: settings hub (company profile, legal documents, holidays), saved views everywhere, notification preferences for staff, API/developer logs, scheduled exports (needs a recipient decision).
 - Visual polish: dashboard density, consistent empty states, loading skeletons, dark mode check.
 - Reliability: restore drill, index review for new list queries, load check.
+
+## Iteration 3 (2026-11-18): Legal and calendar
+- **Built:** Legal documents (terms, privacy, SLA, COD terms, carrier terms) with English and Arabic text, version numbers, drafts, a start date, and a publish step that needs a reason. A published version is final (edit and discard return 409); a change is a new version. Merchants read the version in force (and see when the next one starts) in Support. Company calendar: public holidays, carrier closures and QBox closures; the ones marked for merchants show under "Coming up" in Support. Every action is audited.
+- **Deployed by hand:** backend edf84d80 (migration 0018, backup 14.9 MB first), super admin `3c1-bc`, merchant `3c1-bm`. VPS tests 3 of 3 OK. Production spec `prod-batch-c.spec.ts` passed (it never publishes a legal text, because a published version cannot be removed).
