@@ -12,6 +12,13 @@ Started 2026-11-17. The owner asked for an open-ended loop: audit both panels en
 **Research (shipping platforms):** merchants expect a white-label tracking page and returns portal, COD visibility, deep reporting and workflow automation; operators expect content control, dispatch, team metrics and exports.
 **Built (Batch A, 2026-11-17):** announcements and help centre (staff write English and Arabic; merchants see live announcements as a banner and read published articles in Support), pickup desk (late and waiting pickups, confirm with the carrier reference, cancel), team performance (open, late, resolved, average times per person), report builder (data sets, columns, filters, preview, CSV export, saved reports; no personal data). Backend 6608e898 (migration 0017), VPS tests 5 of 5, production spec `prod-batch-a.spec.ts` passed.
 
+## Iteration 2 (2026-11-18)
+- **Audit re-run:** super admin phone width 0 findings (was 50 of 50); merchant desktop and phone down to the first-load KYB 404 for a merchant without an application.
+- **Found by the crawl:** the merchant Payouts page called removed endpoints (`payouts/merchant/...`, two 404s per visit). The dead menu item is gone and the old address redirects to Payments and invoices. The Activity tabs overflowed by 5 px on phones: they now scroll.
+- **Batch B:** Settings hub (all 211 runtime settings: grouped, searchable, typed editors, reason required, reset to default, money settings go to approval), staff shipment controls (re-book only while the order is still paid; cancel directly when unpaid, proposed for a second approver when paid because it refunds; bulk up to 50 with a result per shipment) in the Exceptions desk, public tracking page with carrier and expected delivery day, Control tower work list now includes pickups, webhooks, data requests, collections, finance alerts and leads, Ctrl K finds QBoxes (opens Fleet), pickups, leads and help articles.
+- **Regression:** every production spec (phases 1-8, support flow, Batch A, Batch B) passes; the superadmins backend suite is 119 tests, all green after one stale test was updated (switch list).
+- **Lesson:** a run of 20 sign-ins triggers the login "wait before requesting another code" limit; specs retry after a pause.
+
 ## Candidate list for the next iterations
 - Staff global search coverage (pickups, leads, help) and keyboard shortcuts.
 - Merchant: branded tracking page extras (estimated delivery, return link), address validation at checkout, bulk actions.
