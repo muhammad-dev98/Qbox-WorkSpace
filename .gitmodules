@@ -1,8 +1,8 @@
-[submodule "FrontEnd-Panels"]
-	path = FrontEnd-Panels
+[submodule "Qbox-Frontend-Panels"]
+	path = Qbox-Frontend-Panels
 	url = git@github-qbox:muhammad-dev98/Qbox-Frontend-Panels.git
-[submodule "Mobile-Apps"]
-	path = Mobile-Apps
+[submodule "Qbox-Mobile-Apps"]
+	path = Qbox-Mobile-Apps
 	url = git@github-qbox:muhammad-dev98/Qbox-Mobile-Apps.git
 [submodule "Qbox-Backend"]
 	path = Qbox-Backend

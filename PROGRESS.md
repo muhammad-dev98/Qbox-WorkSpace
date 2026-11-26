@@ -34,6 +34,7 @@ Latest full status: `docs/reports/STATUS_2026-10-07.md`; VPS: `docs/runbooks/VPS
 | `90f4221f` | section 1: one pipeline, new `deploy.sh` (backup before migrations, health gate, rollback), DEPLOY.md. No migrations | pushed by the owner | local full suite 1285 OK |
 | `b6e35ae3` + `03343b40` | pipeline without tests (owner decision) + deploy.sh SIGPIPE fix | owner push | **deployed 08:07 UTC, `result=ok`** |
 | `76d20cb0` | security: no wildcard CORS default + WHEP Location (`bcd69672`), `CORS_ORIGINS_EXACT` (`41680a23`), merchant bank/contact data exposure (`76d20cb0`). No migrations | owner push | local full suite 1294 OK — **ready to push** |
+| `15bd81ea` + `791ffdbf` | merchant KYB redesign backend: Arabic-name crash fix, merchant-safe timeline, section status, approval readiness, structured rejection, queue filters, catalogs; **Superadmin panel staff can review/decide** (was impossible: panel sessions are CustomStaff). Migrations `merchants 0004` (column), `0005` (data), `0006` (3 nullable FKs) | not pushed | local full suite 1338 ran, only the 6 pre-existing failures from 2026-10-08 auth/OTP commits (identical on untouched `1d5a1d2f`); full-stack Playwright journey passed — **ready to push** |
 
 ## Phase status
 
@@ -88,6 +89,12 @@ Most of the master prompt already exists (backend milestones M0–M8, ~990 passi
 | a | Return consumed credit when the card part of a split payment fails or expires (+ FAILED status persisted). Owner: credit holds journaled on `2150-CUSTOMER-CREDIT-HOLDS` and reversed on release; audit event (`AUTOMATIC_REFUND`) for every automatic refund | `hotfix/release-r-credit-release` `b7605b4e` |
 | b | Commerce product quote VAT: shared half-up rule instead of floor + hardcoded rate | `hotfix/release-r-commerce-vat` `68d0c5ba` · Ran 120 OK |
 | c | Payment verified after its order was cancelled is refunded (was kept). `repair_orphan_payment_postings` command for orders already hit (dry run by default; `--commit` needs `QBOX_ORPHAN_REPAIR_APPROVED=<label>`) | `hotfix/release-r-orphan-payment` `d9945518` · regression test fails without fix |
+
+## Merchant KYB redesign (2026-10-09)
+Frontend branch `feat/merchant-kyb-onboarding` (not pushed): `89c7673`…`c70782a`. Lint/typecheck/tests/build all pass;
+route suites 42 + 50 pass; `apps/merchant-panel/e2e-fullstack/` journey passed against a local backend. Docs:
+`Qbox-Frontend-Panels/docs/merchant-kyb.md`. Pre-existing backend failures to fix separately: 4 legacy-registration /
+pending-login tests in `accounts`, and `verification…test_homeowner_account_verification…` (SMS fixed code `000000`).
 
 ## Frontend rules for the uncommitted work
 

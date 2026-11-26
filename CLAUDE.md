@@ -48,7 +48,7 @@ Source of truth: this file and `docs/PLAN.md`. Repository boundaries and ownersh
 12. No secrets in git, chat, logs or screenshots. Never print an env file or a key, not even a prefix.
 
 ## VPS safety
-- NEVER run tests, builds of heavy assets or load tests on the VPS. Tests run on the dev machine (8 GB: one heavy job at a time) or in GitHub Actions.
+- Tests (owner decision 2026-11-17): do NOT run tests on the dev machine and do not use CI. After the hand deploy, run the changed tests on the VPS: only the targeted test labels, `nice -n 19`, `--parallel 1`, never the full suite, and never against the production database (Django's own `test_` database only). Still never run builds of heavy assets or load tests on the VPS. If the VPS CPU load or steal rises (see `docs/PLAN.md` section 5 checks), stop the run. Panels are built on the dev machine.
 - Before EVERY migration on the VPS: take a DB backup, check it is not empty, keep the last 10.
 - No DROP / TRUNCATE / unscoped DELETE without the owner's approval in chat.
 - No real carrier bookings, real card charges, or messages to real customers.
@@ -56,6 +56,6 @@ Source of truth: this file and `docs/PLAN.md`. Repository boundaries and ownersh
 - Read-only `SELECT`s against production are allowed in every phase (use a read-only transaction).
 
 ## Definition of done
-- Unit and integration tests pass (GitHub Actions Tests workflow; never on the VPS). Deployed to production (backup first) and verified there in a real browser with the test accounts; staging is optional.
+- Targeted tests pass on the VPS after the hand deploy (see VPS safety). Deployed to production (backup first) and verified there in a real browser with the test accounts; staging is optional.
 - Playwright E2E against the live URLs with test accounts; screenshots in `docs/phases/<phase>/screens/`.
 - Audit events exist for every staff action tested. Runbook and CHANGELOG updated.
